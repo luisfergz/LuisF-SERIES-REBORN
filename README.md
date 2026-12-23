@@ -32,7 +32,7 @@ El catálogo público se leerá desde Supabase. El servicio también gestiona el
 
 ## Administración del catálogo
 
-Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta también `supabase/image-albums.sql` para asociar cada título a un álbum de ImgBB. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
+Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta `supabase/image-albums.sql` y `supabase/catalog-artwork.sql` para asociar automáticamente las imágenes a los álbumes internos del catálogo. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
 
 ```sql
 insert into public.catalog_admins (user_id)
@@ -46,10 +46,10 @@ La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. 
 
 En Netlify, configura `IMGBB_API_KEY` en Environment variables como un secreto disponible para Functions. Para desarrollo local con Netlify Dev, utiliza la misma variable en `.env`, excluido de Git. Nunca añadas el prefijo `VITE_` a esta clave. En otro proyecto de Supabase, configura también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de ejecución de la función de Netlify.
 
-1. Crea el álbum correspondiente al nuevo título en ImgBB y vincula su URL desde Multimedia. Las series existentes ya tienen su álbum.
-2. Pulsa Cambiar en la carátula, el fondo o la imagen de temporada y selecciona Subir imagen. Se convierte a WebP antes de enviarla a la función de Netlify.
-3. La función verifica la cuenta y la pertenencia a `catalog_admins` en Supabase antes de usar la API de ImgBB. La imagen se guarda en tu cuenta y se devuelve su enlace directo.
-4. La API pública de ImgBB no permite asignar imágenes a álbumes. Desde la ventana de edición, abre la imagen en ImgBB, selecciona el álbum del título en Editar y guarda. Después pulsa Verificar álbum en LuisFSeries Plus. Las imágenes subidas desde el panel solo se incorporan a la ficha después de comprobar su pertenencia al álbum.
+1. Cada título tiene su propio álbum en Multimedia → Ver álbum. Los álbumes existentes se rellenan a partir de las carátulas, fondos y temporadas del catálogo.
+2. Pulsa Subir imagen desde el álbum o desde la edición de carátulas, fondos o temporadas. La imagen se convierte a WebP antes de enviarla a la función de Netlify.
+3. La función comprueba los permisos en `catalog_admins`, aloja la imagen en ImgBB y registra su enlace en el álbum del título en Supabase. Las imágenes subidas durante la creación de un título se registran junto con su ficha al guardarla.
+4. Puedes reutilizar las imágenes del álbum para cualquier campo de multimedia del mismo título. Los enlaces originales a álbumes de ImgBB son opcionales y se mantienen como referencia histórica.
 
 ## Publicidad con Adsterra
 
@@ -73,4 +73,4 @@ Las claves se obtienen del campo `key` del código iframe del proveedor. Los anu
 
 Importa este repositorio en Netlify y utiliza `npm run build` como comando de compilación y `dist` como directorio de publicación. `netlify.toml` incluye estos ajustes, la regla para acceder directamente a las rutas de React y las variables públicas de producción de Supabase y Adsterra aprobadas para `luisfseriesplus.netlify.app`. Para otro dominio, actualiza la configuración de autenticación y las zonas publicitarias correspondientes.
 
-Las 55 series del catálogo están asociadas a álbumes individuales de [ImgBB](https://luis-fernando-gu4.imgbb.com/albums). Sus carátulas, fondos e imágenes de temporadas se sirven desde ImgBB en formato WebP. Las copias locales optimizadas se conservan como archivos del proyecto.
+Las carátulas, fondos e imágenes de temporadas se sirven desde ImgBB en formato WebP. Los álbumes se gestionan en LuisFSeries Plus y sus asociaciones se almacenan en Supabase. Las copias locales optimizadas se conservan como archivos del proyecto.

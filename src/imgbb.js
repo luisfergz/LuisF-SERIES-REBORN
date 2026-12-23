@@ -1,5 +1,4 @@
 import { supabase } from './supabase'
-import { imgbbAlbumUrl } from './imgbbUrls'
 
 export const artworkTypes = 'image/jpeg,image/png,image/webp,image/avif'
 const maxUploadBytes = 2 * 1024 * 1024
@@ -25,11 +24,10 @@ async function optimizeArtwork(file, kind) {
   }
 }
 
-async function callArtworkFunction(body, contentType) {
+async function callArtworkFunction(body) {
   const { data } = await supabase.auth.getSession()
   if (!data.session) throw new Error('Inicia sesión para subir imágenes.')
   const headers = { Authorization: `Bearer ${data.session.access_token}` }
-  if (contentType) headers['Content-Type'] = contentType
   const response = await fetch('/.netlify/functions/imgbb-artwork', { method: 'POST', headers, body })
   let result
   try { result = await response.json() } catch { throw new Error('El servicio de imágenes todavía no está disponible.') }
@@ -37,19 +35,14 @@ async function callArtworkFunction(body, contentType) {
   return result
 }
 
-export async function uploadArtwork(file, { title, kind, album }) {
-  const albumUrl = imgbbAlbumUrl(album)
-  if (!albumUrl) throw new Error('Vincula primero el álbum de ImgBB del título.')
+export async function uploadArtwork(file, { title, kind, catalogId = '' }) {
   if (!title.trim()) throw new Error('Escribe primero el título del contenido.')
   const optimized = await optimizeArtwork(file, kind)
   const slug = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'contenido'
   const name = `lfs-${slug}-${kind}-${crypto.randomUUID().slice(0, 8)}`
   const form = new FormData()
-  form.set('album', albumUrl)
+  form.set('catalogId', catalogId)
+  form.set('kind', kind)
   form.set('image', optimized, `${name}.webp`)
   return callArtworkFunction(form)
-}
-
-export async function verifyArtworkAlbum(viewer, album) {
-  return callArtworkFunction(JSON.stringify({ viewer, album }), 'application/json')
 }

@@ -1,0 +1,46 @@
+import { supabase } from './supabase'
+
+export const artworkLabels = {
+  poster: 'Portada', backdrop: 'Fondo', season: 'Temporada', gallery: 'Imagen del álbum',
+}
+
+export function attachedArtwork(draft) {
+  const images = [
+    { url: draft.poster, kind: 'poster', label: artworkLabels.poster },
+    { url: draft.backdrop, kind: 'backdrop', label: artworkLabels.backdrop },
+    ...draft.sources.flatMap(source => source.seasons.map(season => ({
+      url: season.poster, kind: 'season', label: season.label || artworkLabels.season,
+    }))),
+  ]
+  return images.filter(image => image.url && image.url !== '/canal.jpg')
+}
+
+export function mergeArtwork(...groups) {
+  const images = new Map()
+  for (const group of groups) {
+    for (const image of group) {
+      const previous = images.get(image.url)
+      images.set(image.url, {
+        ...previous, ...image,
+        viewer_url: image.viewer_url || previous?.viewer_url || '',
+        label: image.label || previous?.label || artworkLabels[image.kind],
+      })
+    }
+  }
+  return [...images.values()]
+}
+
+export async function readCatalogAlbum(catalogId) {
+  const { data, error } = await supabase.from('catalog_artwork')
+    .select('url,viewer_url,kind,created_at').eq('catalog_id', catalogId)
+    .order('created_at', { ascending: false })
+  if (error) throw error
+  return data || []
+}
+
+export async function registerCatalogArtwork(catalogId, entry) {
+  const { error } = await supabase.from('catalog_artwork').upsert({
+    catalog_id: catalogId, url: entry.url, viewer_url: entry.viewer_url, kind: entry.kind,
+  }, { onConflict: 'catalog_id,url', ignoreDuplicates: true })
+  if (error) throw error
+}

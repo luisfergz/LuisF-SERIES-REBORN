@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, Upload, X } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
 import { supabase } from '../supabase'
-import { artworkTypes, uploadArtwork, verifyArtworkAlbum } from '../imgbb'
+import { artworkTypes, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
+import { attachedArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
 import MarkdownContent from './MarkdownContent'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -52,31 +53,77 @@ export function AdminCatalog({ items, catalogReady }) {
   </div>
 }
 
-function ArtworkField({ label, value, kind = 'season', onValue, uploads }) {
+function UploadControl({ label, kind, uploads, onValue }) {
   const input = useRef(null)
+  const enabled = Boolean(uploads.title.trim())
+  return <>
+    <input ref={input} type="file" accept={artworkTypes} className="hidden" aria-label={`Archivo de ${label}`} onChange={event => {
+      const file = event.target.files?.[0]
+      event.target.value = ''
+      if (file) uploads.upload(file, kind, onValue)
+    }}/>
+    <button type="button" className="editor-upload-button" disabled={!enabled} onClick={() => input.current?.click()}><Upload size={16}/> Subir imagen</button>
+    <p className="editor-hint">{enabled ? 'JPG, PNG, WebP o AVIF. Se optimiza automáticamente a WebP.' : 'Escribe primero el título para habilitar su álbum.'}</p>
+  </>
+}
+
+function AlbumImage({ image }) {
+  return <img src={imageUrl(image.url) || '/canal.jpg'} alt={image.label} loading="lazy" decoding="async" onError={event => {
+    if (!event.currentTarget.src.endsWith('/canal.jpg')) event.currentTarget.src = '/canal.jpg'
+  }}/>
+}
+
+function AlbumPicker({ images, current, onSelect }) {
+  if (!images.length) return null
+  return <details className="album-picker">
+    <summary><Images size={16}/> Elegir del álbum ({images.length})</summary>
+    <div className="album-picker-grid">{images.map(image => <button type="button" key={image.url} className={`album-picker-item ${image.url === current ? 'selected' : ''}`} onClick={() => onSelect(image.url)} aria-label={`Usar imagen: ${image.label}`}>
+      <AlbumImage image={image}/><span>{image.label}</span>
+    </button>)}</div>
+  </details>
+}
+
+function AlbumUploadStatus({ record, uploads }) {
+  if (!record) return null
+  if (!uploads.existing) return <div className="album-upload-status verified" role="status"><CheckCircle2 size={17}/><span>Imagen lista para el álbum al crear el contenido.</span></div>
+  if (record.albumSaved) return <div className="album-upload-status verified" role="status"><CheckCircle2 size={17}/><span>Imagen guardada en el álbum de este título</span></div>
+  return <div className="album-upload-status" role="status">
+    <p>Imagen subida a ImgBB. Está pendiente de incorporarse al álbum.</p>
+    <button type="button" className="editor-upload-button" onClick={() => uploads.retry(record)}>Reintentar guardado</button>
+  </div>
+}
+
+function ArtworkField({ label, value, kind = 'season', onValue, uploads }) {
   const uploaded = uploads.records[value]
-  const verified = uploaded?.verifiedAlbum === uploads.albumUrl && Boolean(uploads.albumUrl)
   return <div className="artwork-field">
     <div className={`artwork-preview ${kind === 'backdrop' ? 'wide' : ''}`}>
       {imageUrl(value) ? <img src={imageUrl(value)} alt={`Vista previa de ${label}`} onError={e => { if (!e.currentTarget.src.endsWith('/canal.jpg')) e.currentTarget.src = '/canal.jpg' }}/> : <ImagePlus size={30}/>}
     </div>
     <div className="flex-1 min-w-0">
       <label>{label}<input value={value} placeholder="https://i.ibb.co/..." onChange={e => onValue(e.target.value)} /></label>
-      <input ref={input} type="file" accept={artworkTypes} className="hidden" aria-label={`Archivo de ${label}`} onChange={e => {
-        const file = e.target.files?.[0]
-        e.target.value = ''
-        if (file) uploads.upload(file, kind, onValue)
-      }}/>
-      <button type="button" className="editor-upload-button" disabled={!uploads.albumUrl || !uploads.title.trim()} onClick={() => input.current?.click()}><Upload size={16}/> Subir imagen</button>
-      {!uploads.albumUrl || !uploads.title.trim() ? <p className="editor-hint">Vincula el título y su álbum de ImgBB para subir archivos.</p> : <p className="editor-hint">JPG, PNG, WebP o AVIF. Se optimiza automáticamente a WebP.</p>}
-      {uploaded && <div className={`album-upload-status ${verified ? 'verified' : ''}`} role="status">
-        {verified ? <><CheckCircle2 size={17}/><span>Imagen verificada en el álbum</span></> : <div>
-          <strong>Imagen subida a ImgBB</strong>
-          <p>Abre la imagen, pulsa Editar, selecciona el álbum de este título y guarda. Después verifica aquí el álbum.</p>
-          <div className="album-upload-actions"><a className="editor-upload-button" href={uploaded.viewerUrl} target="_blank" rel="noreferrer"><ExternalLink size={15}/> Editar en ImgBB</a><button type="button" className="editor-upload-button" onClick={() => uploads.verify(uploaded)}>Verificar álbum</button></div>
-        </div>}
-      </div>}
+      <UploadControl label={label} kind={kind} uploads={uploads} onValue={onValue}/>
+      <AlbumUploadStatus record={uploaded} uploads={uploads}/>
+      <AlbumPicker images={uploads.images} current={value} onSelect={onValue}/>
     </div>
+  </div>
+}
+
+function AlbumSummary({ images }) {
+  return <div className="album-summary">
+    <div className="album-summary-count"><Images size={19}/><strong>{images.length} {images.length === 1 ? 'imagen' : 'imágenes'}</strong></div>
+    {images.length > 0 && <div className="album-summary-thumbnails">{images.slice(0, 5).map(image => <AlbumImage key={image.url} image={image}/>)}</div>}
+  </div>
+}
+
+function AlbumField({ uploads }) {
+  return <div className="album-gallery">
+    <div className="album-gallery-heading"><div><h3>{uploads.title || 'Nuevo contenido'}</h3><p>{uploads.images.length} {uploads.images.length === 1 ? 'imagen' : 'imágenes'} en el álbum</p></div><div className="album-gallery-upload"><UploadControl label="álbum" kind="gallery" uploads={uploads}/></div></div>
+    {uploads.albumError && <div className="editor-error"><p>No se pudieron cargar todas las imágenes del álbum.</p><button type="button" className="editor-upload-button" onClick={uploads.reload}>Reintentar</button></div>}
+    {uploads.images.length ? <div className="album-gallery-grid">{uploads.images.map(image => <article key={image.url} className="album-gallery-item">
+      <a href={image.viewer_url || imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir imagen: ${image.label}`}><AlbumImage image={image}/></a>
+      <div><span>{image.label}</span><a className="album-image-link" href={imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir enlace directo: ${image.label}`}><ExternalLink size={15}/></a></div>
+      {uploads.records[image.url]?.albumSaved === false && uploads.existing && <AlbumUploadStatus record={uploads.records[image.url]} uploads={uploads}/>}
+    </article>)}</div> : <p className="album-empty"><ImagePlus size={27}/> El álbum se llenará automáticamente con las imágenes del título.</p>}
   </div>
 }
 
@@ -120,6 +167,7 @@ function serializeField(key, value) {
     case 'featured':
       return value
     case 'image_album': {
+      if (!value.trim()) return ''
       const album = imgbbAlbumUrl(value)
       if (!album) throw new Error('Pega el enlace de un álbum de ImgBB válido.')
       return album
@@ -158,7 +206,8 @@ const fields = {
   summary: { label: 'Resumen corto', multiline: true },
   tagline: { label: 'Frase destacada' },
   note: { label: 'Nota', multiline: true },
-  image_album: { label: 'Álbum de ImgBB' },
+  gallery: { label: 'Álbum de imágenes' },
+  image_album: { label: 'Álbum original de ImgBB (opcional)' },
   poster: { label: 'Imagen de portada' },
   backdrop: { label: 'Imagen de fondo' },
   sources: { label: 'Temporadas y versiones' },
@@ -168,11 +217,11 @@ function EditorPanel({ title, children }) {
   return <section className="content-editor-panel"><h2>{title}</h2>{children}</section>
 }
 
-function EditorRow({ field, children, stacked = false, onEdit }) {
+function EditorRow({ field, children, stacked = false, onEdit, action = 'Cambiar' }) {
   return <div className={`content-editor-row ${stacked ? 'stacked' : ''}`}>
     <h3>{fields[field].label}</h3>
     <div className="content-editor-value">{children ?? <span className="editor-muted">Sin definir</span>}</div>
-    <button type="button" className="editor-change" onClick={() => onEdit(field)} aria-label={`Cambiar ${fields[field].label.toLowerCase()}`}>Cambiar</button>
+    <button type="button" className="editor-change" onClick={() => onEdit(field)} aria-label={field === 'gallery' ? 'Ver álbum de imágenes' : `Cambiar ${fields[field].label.toLowerCase()}`}>{action}</button>
   </div>
 }
 
@@ -213,12 +262,13 @@ function DescriptionEditor({ value, onChange }) {
 
 function ModalField({ field, value, onChange, uploads }) {
   const config = fields[field]
+  if (field === 'gallery') return <AlbumField uploads={uploads}/>
   if (field === 'description') return <DescriptionEditor value={value} onChange={onChange}/>
   if (field === 'type') return <label>Tipo<select value={value} onChange={e => onChange(e.target.value)}><option value="serie">Serie</option><option value="pelicula">Película</option></select></label>
   if (field === 'featured') return <label className="admin-check"><input type="checkbox" checked={value} onChange={e => onChange(e.target.checked)} /> Mostrar este título en la portada</label>
   if (field === 'image_album') return <>
-    <label>Enlace del álbum<input required value={value} placeholder="https://ibb.co/album/..." onChange={e => onChange(e.target.value)} /></label>
-    <a className="editor-upload-button" href={imgbbAlbumUrl(value) || 'https://imgbb.com/'} target="_blank" rel="noreferrer"><ExternalLink size={16}/> {imgbbAlbumUrl(value) ? 'Abrir álbum' : 'Crear álbum en ImgBB'}</a>
+    <label>Enlace del álbum original (opcional)<input value={value} placeholder="https://ibb.co/album/..." onChange={e => onChange(e.target.value)} /></label>
+    {imgbbAlbumUrl(value) && <a className="editor-upload-button" href={imgbbAlbumUrl(value)} target="_blank" rel="noreferrer"><ExternalLink size={16}/> Abrir álbum original</a>}
   </>
   if (field === 'poster' || field === 'backdrop') return <ArtworkField label={config.label} value={value} kind={field} onValue={onChange} uploads={uploads}/>
   if (field === 'sources') return <>
@@ -231,25 +281,64 @@ function ModalField({ field, value, onChange, uploads }) {
   return <label>{config.label}{config.required ? ' *' : ''}<input required={config.required} maxLength={config.maxLength} value={value} onChange={e => onChange(e.target.value)}/></label>
 }
 
-function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, unchanged, uploads }) {
+function DiscardDialog({ onContinue, onDiscard }) {
   const ref = useRef(null)
-  const titleId = useId()
+  const headingId = useId()
+  const descriptionId = useId()
   useEffect(() => {
     const dialog = ref.current
     dialog.showModal()
     return () => { if (dialog.open) dialog.close() }
   }, [])
-  const wide = modal.field === 'description' || modal.field === 'sources' || modal.field === 'poster' || modal.field === 'backdrop'
-  return <dialog ref={ref} className={`content-edit-dialog ${wide ? 'wide' : ''}`} aria-labelledby={titleId} onCancel={e => { e.preventDefault(); if (!busy) onClose() }} onClick={e => { if (e.target === ref.current && !busy) onClose() }}>
-    <form onSubmit={onSave} className="content-edit-form">
-      <header className="content-edit-dialog-heading"><h2 id={titleId}>Cambiar {fields[modal.field].label.toLowerCase()}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={onClose} disabled={busy}><X size={20}/></button></header>
+  return <dialog ref={ref} className="discard-dialog" role="alertdialog" aria-labelledby={headingId} aria-describedby={descriptionId}
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onContinue() }}
+    onClick={event => { if (event.target === ref.current) onContinue() }}>
+    <div className="discard-dialog-content">
+      <div className="discard-dialog-heading">
+        <span className="discard-icon"><TriangleAlert size={23}/></span>
+        <div><h2 id={headingId}>Cambios sin guardar</h2><p id={descriptionId}>Si cierras este apartado, perderás los cambios que todavía no has guardado.</p></div>
+        <button type="button" className="editor-dialog-close" aria-label="Cerrar aviso" onClick={onContinue}><X size={19}/></button>
+      </div>
+      <div className="discard-dialog-actions">
+        <button type="button" className="editor-save" onClick={onContinue}>Seguir editando</button>
+        <button type="button" className="discard-button" onClick={onDiscard}><Trash2 size={16}/> Descartar cambios</button>
+      </div>
+    </div>
+  </dialog>
+}
+
+function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, unchanged, uploads }) {
+  const ref = useRef(null)
+  const titleId = useId()
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [])
+  const gallery = modal.field === 'gallery'
+  const wide = ['description', 'sources', 'poster', 'backdrop', 'gallery'].includes(modal.field)
+  function requestClose() {
+    if (busy) return
+    if (unchanged || gallery) onClose()
+    else setConfirmDiscard(true)
+  }
+  return <dialog ref={ref} className={`content-edit-dialog ${wide ? 'wide' : ''}`} aria-labelledby={titleId}
+    onCancel={event => { event.preventDefault(); requestClose() }}
+    onClick={event => { if (event.target === ref.current) requestClose() }}>
+    <form onSubmit={gallery ? event => event.preventDefault() : onSave} className="content-edit-form">
+      <header className="content-edit-dialog-heading"><h2 id={titleId}>{gallery ? 'Álbum de imágenes' : `Cambiar ${fields[modal.field].label.toLowerCase()}`}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={requestClose} disabled={busy}><X size={20}/></button></header>
       <div className="content-edit-dialog-body">
         <fieldset disabled={busy}><ModalField field={modal.field} value={modal.value} onChange={onChange} uploads={uploads}/></fieldset>
         {error && <p role="alert" className="editor-error">{error}</p>}
         {busy && <p role="status" className="editor-progress"><LoaderCircle className="animate-spin" size={17}/>{activity}</p>}
       </div>
-      <footer className="content-edit-dialog-footer"><button type="button" className="editor-cancel" onClick={onClose} disabled={busy}>Cancelar</button><button type="submit" className="editor-save" disabled={busy || unchanged}><Save size={16}/> Guardar cambios</button></footer>
+      <footer className="content-edit-dialog-footer">
+        <button type="button" className="editor-cancel" onClick={requestClose} disabled={busy}>{gallery ? 'Cerrar' : 'Cancelar'}</button>
+        {!gallery && <button type="submit" className="editor-save" disabled={busy || unchanged}><Save size={16}/> Guardar cambios</button>}
+      </footer>
     </form>
+    {confirmDiscard && <DiscardDialog onContinue={() => setConfirmDiscard(false)} onDiscard={onClose}/>}
   </dialog>
 }
 
@@ -260,13 +349,30 @@ function Editor({ item, position, onSaved }) {
   const [activity, setActivity] = useState('')
   const [error, setError] = useState('')
   const [records, setRecords] = useState({})
+  const [storedArtwork, setStoredArtwork] = useState([])
+  const [albumError, setAlbumError] = useState(false)
   const running = useRef(false)
+  const newCatalogId = useRef('')
   const navigate = useNavigate()
+  const itemId = item?.id
+
+  useEffect(() => {
+    if (!itemId) return
+    let active = true
+    readCatalogAlbum(itemId).then(images => {
+      if (active) {
+        setStoredArtwork(previous => mergeArtwork(previous, images))
+        setAlbumError(false)
+      }
+    }).catch(() => { if (active) setAlbumError(true) })
+    return () => { active = false }
+  }, [itemId])
 
   const albumUrl = imgbbAlbumUrl(draft.image_album)
+  const images = mergeArtwork(Object.values(records).reverse(), storedArtwork, attachedArtwork(draft))
   function open(field) {
     setError('')
-    setModal({ field, value: structuredClone(draft[field]) })
+    setModal({ field, value: field === 'gallery' ? null : structuredClone(draft[field]) })
   }
   function close() { setModal(null); setError('') }
   function setModalValue(value) { setModal(previous => ({ ...previous, value })) }
@@ -282,31 +388,37 @@ function Editor({ item, position, onSaved }) {
     finally { running.current = false; setBusy(false); setActivity('') }
   }
 
-  const uploads = {
-    albumUrl, title: draft.title, records,
-    upload(file, kind, applyValue) {
-      return run('Optimizando y subiendo imagen a ImgBB…', async () => {
-        const result = await uploadArtwork(file, { title: draft.title, kind, album: draft.image_album })
-        setRecords(previous => ({ ...previous, [result.url]: result }))
-        applyValue(result.url)
-      })
-    },
-    verify(uploaded) {
-      return run('Comprobando el álbum en ImgBB…', async () => {
-        const result = await verifyArtworkAlbum(uploaded.viewerUrl, draft.image_album)
-        if (!result.inAlbum) throw new Error('La imagen aún no aparece en el álbum de este título. Guarda el cambio en ImgBB y vuelve a verificar.')
-        setRecords(previous => ({ ...previous, [uploaded.url]: { ...uploaded, verifiedAlbum: result.albumUrl } }))
-      })
-    },
+  async function persistArtwork(record) {
+    if (!itemId || record.albumSaved) return
+    try {
+      await registerCatalogArtwork(itemId, record)
+      setRecords(previous => ({ ...previous, [record.url]: { ...record, albumSaved: true } }))
+    } catch {
+      throw new Error('La imagen se subió a ImgBB, pero no pudo guardarse en el álbum. Puedes reintentar su guardado sin volver a subirla.')
+    }
   }
 
-  function validatePending(candidate, field) {
-    const album = imgbbAlbumUrl(candidate.image_album)
-    const images = []
-    if (!field || field === 'poster') images.push(candidate.poster)
-    if (!field || field === 'backdrop') images.push(candidate.backdrop)
-    if (!field || field === 'sources') images.push(...candidate.sources.flatMap(source => source.seasons.map(season => season.poster)))
-    if (images.some(url => records[url] && records[url].verifiedAlbum !== album)) throw new Error('Verifica el álbum de las imágenes que acabas de subir antes de guardar.')
+  const uploads = {
+    title: draft.title, records, images, existing: Boolean(itemId), albumError,
+    upload(file, kind, applyValue) {
+      return run('Optimizando y guardando imagen en el álbum…', async () => {
+        const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
+        const record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved }
+        setRecords(previous => ({ ...previous, [record.url]: record }))
+        applyValue?.(record.url)
+        await persistArtwork(record)
+      })
+    },
+    retry(record) {
+      return run('Guardando imagen en el álbum…', () => persistArtwork(record))
+    },
+    reload() {
+      return run('Cargando álbum…', async () => {
+        const entries = await readCatalogAlbum(itemId)
+        setStoredArtwork(entries)
+        setAlbumError(false)
+      })
+    },
   }
 
   function saveModal(event) {
@@ -315,11 +427,14 @@ function Editor({ item, position, onSaved }) {
       const { field, value } = modal
       const candidate = { ...draft, [field]: value }
       const serialized = serializeField(field, value)
-      validatePending(candidate, field)
       if (item) {
+        const toRegister = attachedArtwork(candidate).filter(image => records[image.url] && !records[image.url].albumSaved)
+        for (const image of mergeArtwork(toRegister)) await persistArtwork(records[image.url])
         const { data, error: saveError } = await supabase.from('catalog').update({ [field]: serialized }).eq('id', item.id).select('*').single()
         if (saveError) throw saveError
-        setDraft(draftFrom(data, position))
+        const nextDraft = draftFrom(data, position)
+        setStoredArtwork(previous => mergeArtwork(previous, attachedArtwork(nextDraft)))
+        setDraft(nextDraft)
         onSaved(data)
       } else {
         setDraft(field === 'sources' ? candidate : { ...candidate, [field]: serialized })
@@ -330,11 +445,21 @@ function Editor({ item, position, onSaved }) {
 
   function create() {
     return run('Creando contenido…', async () => {
-      validatePending(draft)
       const payload = Object.fromEntries(Object.entries(draft).map(([field, value]) => [field, serializeField(field, value)]))
-      const id = `${normalize(payload.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65) || 'contenido'}-${crypto.randomUUID().slice(0, 8)}`
-      const { data, error: saveError } = await supabase.from('catalog').insert({ id, ...payload }).select('*').single()
-      if (saveError) throw saveError
+      if (!newCatalogId.current) {
+        const slug = normalize(payload.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 65) || 'contenido'
+        newCatalogId.current = `${slug}-${crypto.randomUUID().slice(0, 8)}`
+      }
+      const id = newCatalogId.current
+      const artwork = Object.values(records).map(({ url, viewer_url, kind }) => ({ url, viewer_url, kind }))
+      let { data, error: saveError } = await supabase.rpc('create_catalog_with_artwork', { p_item: { id, ...payload }, p_artwork: artwork }).single()
+      if (saveError) {
+        // If the response was interrupted after commit, retrying must not
+        // create a second title or album.
+        const existing = await supabase.from('catalog').select('*').eq('id', id).maybeSingle()
+        if (!existing.data) throw saveError
+        data = existing.data
+      }
       onSaved(data)
       navigate('/admin', { replace: true })
     })
@@ -360,6 +485,7 @@ function Editor({ item, position, onSaved }) {
     </EditorPanel>
 
     <EditorPanel title="Multimedia">
+      <EditorRow field="gallery" stacked onEdit={open} action="Ver álbum"><AlbumSummary images={images}/></EditorRow>
       <EditorRow field="image_album" stacked onEdit={open}>{albumUrl ? <a className="editor-album-link" href={albumUrl} target="_blank" rel="noreferrer">{albumUrl} <ExternalLink size={14}/></a> : undefined}</EditorRow>
       <EditorRow field="poster" stacked onEdit={open}><ArtworkSummary value={draft.poster} label="Imagen de portada"/></EditorRow>
       <EditorRow field="backdrop" stacked onEdit={open}><ArtworkSummary value={draft.backdrop} label="Imagen de fondo" wide/></EditorRow>
