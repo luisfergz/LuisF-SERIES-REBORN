@@ -32,7 +32,7 @@ El catálogo público se leerá desde Supabase. El servicio también gestiona el
 
 ## Administración del catálogo
 
-Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin`, las políticas de edición y el almacenamiento de carátulas. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
+Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta también `supabase/image-albums.sql` para asociar cada título a un álbum de ImgBB. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
 
 ```sql
 insert into public.catalog_admins (user_id)
@@ -40,7 +40,7 @@ select id from auth.users where lower(email) = lower('correo-del-administrador@e
 on conflict (user_id) do nothing;
 ```
 
-La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, subir imágenes, agregar temporadas con enlaces y registrar datos técnicos desde la web. Los demás usuarios conservan sus cuentas y favoritos.
+La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, agregar temporadas con carátulas y enlaces y registrar datos técnicos desde la web. Crea un álbum de ImgBB con el nombre del título y guarda su enlace en el formulario; pega los enlaces directos de sus imágenes en las carátulas, fondos y temporadas correspondientes. Las cuentas normales pueden editar su propio nombre de usuario y avatar desde el perfil. La API pública de ImgBB admite cargas de imágenes, pero no expone la creación de álbumes; los álbumes se gestionan desde su interfaz web.
 
 ## Publicidad con Adsterra
 
