@@ -57,42 +57,6 @@
           "Episodios": "52/52"
         },
         "technical_text": ""
-      },
-      {
-        "source_url": "https://luisfergz4858.wixsite.com/luisf-series/haaarealmonsters",
-        "label": "Versión anterior",
-        "seasons": [
-          {
-            "label": "Temporada 1",
-            "group": "",
-            "poster": "https://i.ibb.co/zHnLsDcN/lfs-arm-season-c17f5fb219463423.webp",
-            "anchor": "comp-ktmboxb63__5a60d377-28e4-459f-8035-ea56de5bc38e",
-            "url": ""
-          },
-          {
-            "label": "Temporada 4",
-            "group": "",
-            "poster": "https://i.ibb.co/YmFnpz3/lfs-arm-season-8c7816562e89a12f.webp",
-            "anchor": "comp-ktmboxb63__a8112ad1-a30f-4d1d-a681-7b58a4020c89",
-            "url": ""
-          },
-          {
-            "label": "Temporada 2",
-            "group": "",
-            "poster": "https://i.ibb.co/RGCm8TMW/lfs-arm-season-398f0166c4488bd3.webp",
-            "anchor": "comp-ktmboxb63__9a691978-ce03-4519-aaa9-c77390d3c34d",
-            "url": ""
-          },
-          {
-            "label": "Temporada 3",
-            "group": "",
-            "poster": "https://i.ibb.co/VpCnBP88/lfs-arm-season-637e907f4cbfd737.webp",
-            "anchor": "comp-ktmboxb63__6f47a729-4475-48ec-bd73-d1ef0603ea9c",
-            "url": ""
-          }
-        ],
-        "technical": {},
-        "technical_text": ""
       }
     ],
     "featured": true,
