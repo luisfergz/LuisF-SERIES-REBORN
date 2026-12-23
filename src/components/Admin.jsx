@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCi
 import { supabase } from '../supabase'
 import { artworkTypes, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
-import { attachedArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork } from '../catalogArtwork'
+import { attachedArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
 import MarkdownContent from './MarkdownContent'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -73,10 +73,10 @@ function AlbumImage({ image }) {
   }}/>
 }
 
-function AlbumPicker({ images, current, onSelect }) {
+function AlbumPicker({ images, current, onSelect, loading }) {
   if (!images.length) return null
   return <details className="album-picker">
-    <summary><Images size={16}/> Elegir del álbum ({images.length})</summary>
+    <summary><Images size={16}/> {loading ? 'Elegir del álbum' : `Elegir del álbum (${images.length})`}</summary>
     <div className="album-picker-grid">{images.map(image => <button type="button" key={image.url} className={`album-picker-item ${image.url === current ? 'selected' : ''}`} onClick={() => onSelect(image.url)} aria-label={`Usar imagen: ${image.label}`}>
       <AlbumImage image={image}/><span>{image.label}</span>
     </button>)}</div>
@@ -103,21 +103,21 @@ function ArtworkField({ label, value, kind = 'season', onValue, uploads }) {
       <label>{label}<input value={value} placeholder="https://i.ibb.co/..." onChange={e => onValue(e.target.value)} /></label>
       <UploadControl label={label} kind={kind} uploads={uploads} onValue={onValue}/>
       <AlbumUploadStatus record={uploaded} uploads={uploads}/>
-      <AlbumPicker images={uploads.images} current={value} onSelect={onValue}/>
+      <AlbumPicker images={uploads.images} current={value} onSelect={onValue} loading={uploads.albumLoading}/>
     </div>
   </div>
 }
 
-function AlbumSummary({ images }) {
+function AlbumSummary({ images, loading }) {
   return <div className="album-summary">
-    <div className="album-summary-count"><Images size={19}/><strong>{images.length} {images.length === 1 ? 'imagen' : 'imágenes'}</strong></div>
+    <div className="album-summary-count"><Images size={19}/><strong>{loading ? 'Cargando álbum…' : `${images.length} ${images.length === 1 ? 'imagen' : 'imágenes'}`}</strong></div>
     {images.length > 0 && <div className="album-summary-thumbnails">{images.slice(0, 5).map(image => <AlbumImage key={image.url} image={image}/>)}</div>}
   </div>
 }
 
 function AlbumField({ uploads }) {
   return <div className="album-gallery">
-    <div className="album-gallery-heading"><div><h3>{uploads.title || 'Nuevo contenido'}</h3><p>{uploads.images.length} {uploads.images.length === 1 ? 'imagen' : 'imágenes'} en el álbum</p></div><div className="album-gallery-upload"><UploadControl label="álbum" kind="gallery" uploads={uploads}/></div></div>
+    <div className="album-gallery-heading"><div><h3>{uploads.title || 'Nuevo contenido'}</h3><p>{uploads.albumLoading ? 'Cargando imágenes del álbum…' : `${uploads.images.length} ${uploads.images.length === 1 ? 'imagen' : 'imágenes'} en el álbum`}</p></div><div className="album-gallery-upload"><UploadControl label="álbum" kind="gallery" uploads={uploads}/></div></div>
     {uploads.albumError && <div className="editor-error"><p>No se pudieron cargar todas las imágenes del álbum.</p><button type="button" className="editor-upload-button" onClick={uploads.reload}>Reintentar</button></div>}
     {uploads.images.length ? <div className="album-gallery-grid">{uploads.images.map(image => <article key={image.url} className="album-gallery-item">
       <a href={image.viewer_url || imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir imagen: ${image.label}`}><AlbumImage image={image}/></a>
@@ -351,6 +351,7 @@ function Editor({ item, position, onSaved }) {
   const [records, setRecords] = useState({})
   const [storedArtwork, setStoredArtwork] = useState([])
   const [albumError, setAlbumError] = useState(false)
+  const [albumLoading, setAlbumLoading] = useState(Boolean(item?.id))
   const running = useRef(false)
   const newCatalogId = useRef('')
   const navigate = useNavigate()
@@ -365,11 +366,12 @@ function Editor({ item, position, onSaved }) {
         setAlbumError(false)
       }
     }).catch(() => { if (active) setAlbumError(true) })
+      .finally(() => { if (active) setAlbumLoading(false) })
     return () => { active = false }
   }, [itemId])
 
   const albumUrl = imgbbAlbumUrl(draft.image_album)
-  const images = mergeArtwork(Object.values(records).reverse(), storedArtwork, attachedArtwork(draft))
+  const images = sortAlbumArtwork(mergeArtwork(Object.values(records).reverse(), storedArtwork, attachedArtwork(draft)))
   function open(field) {
     setError('')
     setModal({ field, value: field === 'gallery' ? null : structuredClone(draft[field]) })
@@ -399,7 +401,7 @@ function Editor({ item, position, onSaved }) {
   }
 
   const uploads = {
-    title: draft.title, records, images, existing: Boolean(itemId), albumError,
+    title: draft.title, records, images, existing: Boolean(itemId), albumError, albumLoading,
     upload(file, kind, applyValue) {
       return run('Optimizando y guardando imagen en el álbum…', async () => {
         const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
@@ -485,7 +487,7 @@ function Editor({ item, position, onSaved }) {
     </EditorPanel>
 
     <EditorPanel title="Multimedia">
-      <EditorRow field="gallery" stacked onEdit={open} action="Ver álbum"><AlbumSummary images={images}/></EditorRow>
+      <EditorRow field="gallery" stacked onEdit={open} action="Ver álbum"><AlbumSummary images={images} loading={albumLoading}/></EditorRow>
       <EditorRow field="image_album" stacked onEdit={open}>{albumUrl ? <a className="editor-album-link" href={albumUrl} target="_blank" rel="noreferrer">{albumUrl} <ExternalLink size={14}/></a> : undefined}</EditorRow>
       <EditorRow field="poster" stacked onEdit={open}><ArtworkSummary value={draft.poster} label="Imagen de portada"/></EditorRow>
       <EditorRow field="backdrop" stacked onEdit={open}><ArtworkSummary value={draft.backdrop} label="Imagen de fondo" wide/></EditorRow>

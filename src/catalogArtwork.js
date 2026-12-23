@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 export const artworkLabels = {
   poster: 'Portada', backdrop: 'Fondo', season: 'Temporada', gallery: 'Imagen del álbum',
 }
+const artworkOrder = { poster: 0, backdrop: 1, season: 2, gallery: 3 }
 
 export function attachedArtwork(draft) {
   const images = [
@@ -28,6 +29,10 @@ export function mergeArtwork(...groups) {
     }
   }
   return [...images.values()]
+}
+
+export function sortAlbumArtwork(images) {
+  return [...images].sort((a, b) => artworkOrder[a.kind] - artworkOrder[b.kind] || a.label.localeCompare(b.label, 'es', { numeric: true }))
 }
 
 export async function readCatalogAlbum(catalogId) {
