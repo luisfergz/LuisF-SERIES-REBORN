@@ -1,6 +1,6 @@
 # LuisFSeries Plus
 
-Web de catálogo en español desarrollada con React, Tailwind CSS, Lucide, Vite y Supabase. Conserva la identidad oscura y roja de [LuisFSeries](https://luisfseries.netlify.app/) e incorpora las 55 entradas del [catálogo Wix](https://luisfergz4858.wixsite.com/luisf-series/series1), incluidas sus 56 fichas de origen, carátulas, sinopsis, temporadas y datos técnicos disponibles. Las fichas enlazan a las páginas originales para consultar los recursos correspondientes.
+Web de catálogo en español desarrollada con React, Tailwind CSS, Lucide, Vite y Supabase. Conserva la identidad oscura y roja de [LuisFSeries](https://luisfseries.netlify.app/) e incorpora las 55 entradas del [catálogo Wix](https://luisfergz4858.wixsite.com/luisf-series/series1), sus carátulas, sinopsis, temporadas y datos técnicos disponibles. Los botones Descargar utilizan los enlaces de las temporadas publicados en las fichas de Wix.
 
 ## Desarrollo local
 

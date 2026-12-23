@@ -8,18 +8,19 @@ export function seasonEntries(source) {
   const legacy = artwork[source.source_url]
   const entries = source.seasons || []
   if (legacy && entries.length === legacy.original.length && entries.every((entry, index) => entry === legacy.original[index])) {
-    return legacy.cards.map(card => ({ ...card, url: '' }))
+    return legacy.cards.map(card => ({ ...card, url: card.url || '' }))
   }
 
   return entries.map(entry => {
     const season = typeof entry === 'string' ? { label: entry } : entry
-    const matching = legacy?.cards.find(card => normalize(card.label) === normalize(season.label) && (!season.group || normalize(card.group) === normalize(season.group)))
+    const matching = legacy?.cards.find(card => card.anchor === season.anchor) ??
+      legacy?.cards.find(card => normalize(card.label) === normalize(season.label) && (!season.group || normalize(card.group) === normalize(season.group)))
     return {
       label: season.label || '',
       group: season.group ?? matching?.group ?? '',
       poster: season.poster ?? matching?.poster ?? '',
       anchor: season.anchor ?? matching?.anchor ?? '',
-      url: season.url || '',
+      url: season.url ?? matching?.url ?? '',
     }
   })
 }
