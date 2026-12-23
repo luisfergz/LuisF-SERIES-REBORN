@@ -7,6 +7,7 @@ import PosterCard from './components/PosterCard'
 import AdSlot from './components/AdSlot'
 import { AdminCatalog, AdminEditor, AdminGate, externalUrl } from './components/Admin'
 import SeasonCards from './components/SeasonCards'
+import MarkdownContent from './components/MarkdownContent'
 import { artworkUrl } from './artwork'
 
 const legacy = 'https://luisfergz4858.wixsite.com/luisf-series'
@@ -65,7 +66,7 @@ function Hero({ items, saved, toggle }) {
   const path = `/${item.type === 'pelicula' ? 'peliculas' : 'series'}/${item.id}`
   return <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false) }}>
     <img className="hero-art" src={artworkUrl(item.backdrop || item.poster)} alt="" fetchPriority="high"/><div className="hero-overlay" />
-    <div className="hero-content"><div className="eyebrow"><span className="live-dot" /> DESTACADA · {item.genre.toUpperCase()}</div><h1>{item.title}</h1><p className="hero-tagline">{item.tagline}</p><p className="hero-description">{item.summary || item.description}</p><div className="flex flex-wrap items-center gap-3 mt-7"><Link className="primary-button" to={path}><Play size={19} fill="currentColor" /> {item.type === 'pelicula' ? 'Ver película' : 'Ver serie'}</Link><button className="secondary-button" onClick={() => toggle(item.id)}>{saved.includes(item.id) ? <Check size={19} /> : <Bookmark size={19} />}{saved.includes(item.id) ? 'En mi lista' : 'Mi lista'}</button></div></div>
+    <div className="hero-content"><div className="eyebrow"><span className="live-dot" /> DESTACADA · {item.genre.toUpperCase()}</div><h1>{item.title}</h1><p className="hero-tagline">{item.tagline}</p>{item.summary ? <p className="hero-description">{item.summary}</p> : <MarkdownContent className="hero-description" text={item.description}/>} <div className="flex flex-wrap items-center gap-3 mt-7"><Link className="primary-button" to={path}><Play size={19} fill="currentColor" /> {item.type === 'pelicula' ? 'Ver película' : 'Ver serie'}</Link><button className="secondary-button" onClick={() => toggle(item.id)}>{saved.includes(item.id) ? <Check size={19} /> : <Bookmark size={19} />}{saved.includes(item.id) ? 'En mi lista' : 'Mi lista'}</button></div></div>
     {slides.length > 1 && <div className="hero-controls"><button onClick={() => setCurrent((current + slides.length - 1) % slides.length)} aria-label="Anterior"><ChevronLeft size={20} /></button><div className="hero-dots">{slides.map((slide, index) => <button key={slide.id} aria-label={`Mostrar ${slide.title}`} aria-pressed={current % slides.length === index} className={current % slides.length === index ? 'selected' : ''} onClick={() => setCurrent(index)} />)}</div><button onClick={() => setCurrent((current + 1) % slides.length)} aria-label="Siguiente"><ChevronRight size={20} /></button></div>}
   </section>
 }
@@ -108,7 +109,7 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
       <div className="detail-header"><img className="detail-poster" src={artworkUrl(item.poster)} alt={`Carátula de ${item.title}`} fetchPriority="high"/><div>
         <span className="eyebrow"><span className="live-dot"/> {item.genre.toUpperCase()}</span><h1>{item.title}</h1>
         {item.tagline && <p className="text-brand font-semibold mb-3">{item.tagline}</p>}
-        <p className="detail-synopsis">{item.description}</p>
+        <MarkdownContent className="detail-synopsis" text={item.description}/>
         <div className="flex flex-wrap gap-3 mt-6">
           {sourceUrl && <a className="primary-button" href={sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={18}/> Ver ficha original</a>}
           <button className="secondary-button" onClick={()=>toggle(item.id)}>{saved.includes(item.id) ? <Check size={18}/> : <Bookmark size={18}/>} {saved.includes(item.id) ? 'En mi lista' : 'Añadir a mi lista'}</button>

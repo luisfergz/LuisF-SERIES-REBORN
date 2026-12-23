@@ -40,7 +40,16 @@ select id from auth.users where lower(email) = lower('correo-del-administrador@e
 on conflict (user_id) do nothing;
 ```
 
-La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, agregar temporadas con carátulas y enlaces y registrar datos técnicos desde la web. Crea un álbum de ImgBB con el nombre del título y guarda su enlace en el formulario; pega los enlaces directos de sus imágenes en las carátulas, fondos y temporadas correspondientes. Las cuentas normales pueden editar su propio nombre de usuario y avatar desde el perfil. La API pública de ImgBB admite cargas de imágenes, pero no expone la creación de álbumes; los álbumes se gestionan desde su interfaz web.
+La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, agregar temporadas con carátulas y enlaces y registrar datos técnicos desde la web. Los cambios de títulos existentes se guardan individualmente desde sus ventanas de edición. La descripción admite Markdown, incluida una vista previa con encabezados, listas, negritas, enlaces y tablas. Las cuentas normales pueden editar su propio nombre de usuario y avatar desde el perfil.
+
+### Carga de imágenes con ImgBB
+
+En Netlify, configura `IMGBB_API_KEY` en Environment variables como un secreto disponible para Functions. Para desarrollo local con Netlify Dev, utiliza la misma variable en `.env`, excluido de Git. Nunca añadas el prefijo `VITE_` a esta clave. En otro proyecto de Supabase, configura también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de ejecución de la función de Netlify.
+
+1. Crea el álbum correspondiente al nuevo título en ImgBB y vincula su URL desde Multimedia. Las series existentes ya tienen su álbum.
+2. Pulsa Cambiar en la carátula, el fondo o la imagen de temporada y selecciona Subir imagen. Se convierte a WebP antes de enviarla a la función de Netlify.
+3. La función verifica la cuenta y la pertenencia a `catalog_admins` en Supabase antes de usar la API de ImgBB. La imagen se guarda en tu cuenta y se devuelve su enlace directo.
+4. La API pública de ImgBB no permite asignar imágenes a álbumes. Desde la ventana de edición, abre la imagen en ImgBB, selecciona el álbum del título en Editar y guarda. Después pulsa Verificar álbum en LuisFSeries Plus. Las imágenes subidas desde el panel solo se incorporan a la ficha después de comprobar su pertenencia al álbum.
 
 ## Publicidad con Adsterra
 
