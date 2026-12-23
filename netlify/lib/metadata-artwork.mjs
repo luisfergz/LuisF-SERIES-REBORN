@@ -79,9 +79,24 @@ async function fanartArtwork(type, imdbId, signal) {
     }
   }
   return {
+    title: String(data.name).trim().slice(0, 200),
     poster: fanartImage(series ? data.tvposter : data.movieposter, data.name),
     backdrop: fanartImage(series ? data.showbackground : data.moviebackground, `${data.name} · Fondo`),
     seasons, status: 'ready',
+  }
+}
+
+export async function lookupFanartMetadata(imdbId, signal) {
+  if (!process.env.FANART_API_KEY?.trim()) return null
+  const types = ['serie', 'pelicula']
+  const results = await Promise.allSettled(types.map(type => fanartArtwork(type, imdbId, signal)))
+  const matches = results.flatMap((result, index) => result.status === 'fulfilled' && result.value.title ? [{ type: types[index], data: result.value }] : [])
+  if (matches.length !== 1) return null
+  const { type, data } = matches[0]
+  return {
+    imdbId, type, title: data.title, genre: '', description: '', summary: '', technical: {}, seasonCount: 0,
+    artwork: { poster: data.poster, backdrop: data.backdrop, seasons: [...data.seasons].sort((a, b) => a.number - b.number), fanartStatus: data.status, partial: false },
+    wikidataUrl: '', wikipediaUrl: '', language: '', partial: true, source: 'fanart',
   }
 }
 

@@ -107,18 +107,19 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
             {loading ? <LoaderCircle size={16} className="animate-spin"/> : <Search size={16}/>} {loading ? 'Buscando…' : 'Buscar datos'}
           </button>
         </form>
-        <p className="editor-hint">Consulta gratuita mediante el identificador de IMDb en Wikidata y Wikipedia.</p>
+        <p className="editor-hint">Consulta datos en Wikidata y Wikipedia e imágenes en Fanart.tv, TVmaze y Wikimedia Commons.</p>
         {lookupError && <p role="alert" className="editor-error">{lookupError}</p>}
         {loading && <p className="editor-progress" role="status"><LoaderCircle size={16} className="animate-spin"/> Buscando la ficha y los datos disponibles…</p>}
         {metadata && <div className="metadata-result">
           <div className="metadata-result-heading">
             <div><h3>{metadata.title}</h3><p>{metadata.type === 'serie' ? 'Serie' : 'Película'} · {metadata.imdbId}</p></div>
             <div className="metadata-source-links">
-              <a href={metadata.wikidataUrl} target="_blank" rel="noreferrer">Wikidata <ExternalLink size={13}/></a>
+              {metadata.wikidataUrl && <a href={metadata.wikidataUrl} target="_blank" rel="noreferrer">Wikidata <ExternalLink size={13}/></a>}
               {metadata.wikipediaUrl && <a href={metadata.wikipediaUrl} target="_blank" rel="noreferrer">Wikipedia <ExternalLink size={13}/></a>}
+              {metadata.source === 'fanart' && <a href="https://fanart.tv/" target="_blank" rel="noreferrer">Fanart.tv <ExternalLink size={13}/></a>}
             </div>
           </div>
-          {metadata.partial && <p className="editor-hint">Algunos datos no están disponibles en este momento.</p>}
+          {metadata.partial && <p className="editor-hint">{metadata.source === 'fanart' ? 'Wikidata no respondió con la ficha completa. Puedes importar las imágenes disponibles en Fanart.tv y completar el resto de los datos después.' : 'Algunos datos no están disponibles en este momento.'}</p>}
           {metadata.language === 'en' && <p className="editor-hint">La descripción disponible está en inglés.</p>}
           <p className="metadata-select-hint">Selecciona los campos que deseas importar.</p>
           <fieldset disabled={disabled} className="metadata-fields">

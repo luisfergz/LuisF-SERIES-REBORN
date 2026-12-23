@@ -1,5 +1,5 @@
 import { parseImdbId } from '../../src/imdbId.js'
-import { lookupArtwork } from './metadata-artwork.mjs'
+import { lookupArtwork, lookupFanartMetadata } from './metadata-artwork.mjs'
 
 const userAgent = 'LuisFSeriesPlus/1.0 (https://luisfseriesplus.netlify.app/)'
 const wikidataApi = 'https://www.wikidata.org/w/api.php'
@@ -106,11 +106,7 @@ async function wikipediaDescription(entity, signal) {
   }
 }
 
-export async function lookupWikidataMetadata(input) {
-  const imdbId = parseImdbId(input)
-  if (!imdbId) throw new MetadataError('Pega un enlace de una película o serie de IMDb válido.', 400)
-  const signal = AbortSignal.timeout(20000)
-
+async function lookupEntity(imdbId, signal) {
   // Lookup uses the exact public external identifier, never the input URL.
   const query = `SELECT DISTINCT ?item ?type WHERE {
     ?item wdt:P345 "${imdbId}".
@@ -132,6 +128,26 @@ export async function lookupWikidataMetadata(input) {
   }, signal)
   const entity = response.entities?.[id]
   if (!entity || !values(entity, 'P345').includes(imdbId)) throw new MetadataError('Wikidata todavía no ha confirmado el identificador de esta ficha.', 404)
+  return { id, type, entity }
+}
+
+export async function lookupWikidataMetadata(input) {
+  const imdbId = parseImdbId(input)
+  if (!imdbId) throw new MetadataError('Pega un enlace de una película o serie de IMDb válido.', 400)
+  const signal = AbortSignal.timeout(20000)
+  const entitySignal = process.env.FANART_API_KEY?.trim() ? AbortSignal.any([signal, AbortSignal.timeout(8500)]) : signal
+  let match
+  try {
+    match = await lookupEntity(imdbId, entitySignal)
+  } catch (error) {
+    if (error.status === 409) throw error
+    const fallback = await lookupFanartMetadata(imdbId, signal).catch(() => null)
+    if (fallback) return fallback
+    // If the artwork provider has no matching title, keep the full metadata lookup available.
+    if (!entitySignal.aborted || signal.aborted) throw error
+    match = await lookupEntity(imdbId, signal)
+  }
+  const { id, type, entity } = match
 
   const genreIds = entityIds(entity, 'P136')
   const countryIds = entityIds(entity, 'P495')
