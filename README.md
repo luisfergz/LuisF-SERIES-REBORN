@@ -38,9 +38,10 @@ Configura estas variables en `.env` o en las variables de tu plataforma de aloja
 
 | Variable | Bloque |
 | --- | --- |
-| `VITE_ADSTERRA_HOST` | Dominio del script `invoke.js` suministrado por Adsterra, sin `https://` |
+| `VITE_ADSTERRA_HOST` | Dominio del script suministrado por Adsterra, sin `https://` |
+| `VITE_ADSTERRA_SCRIPT_PATH` | Ruta del script, con `{key}` en lugar de la clave (por ejemplo `/22/{key}`) |
 | `VITE_ADSTERRA_TOP_KEY` | Banner de portada 728×90 |
-| `VITE_ADSTERRA_CATALOG_KEY` | Banner de catálogo 728×90 |
+| `VITE_ADSTERRA_CATALOG_KEY` | Banner de catálogo 468×60 |
 | `VITE_ADSTERRA_DETAIL_KEY` | Banner de ficha 300×250 |
 | `VITE_ADSTERRA_MOBILE_KEY` | Banner móvil 320×50 |
 
@@ -48,6 +49,6 @@ Las claves se obtienen del campo `key` del código iframe del proveedor. Los anu
 
 ## Despliegue
 
-Importa este repositorio en Netlify y utiliza `npm run build` como comando de compilación y `dist` como directorio de publicación. `netlify.toml` incluye estos ajustes y la regla para acceder directamente a las rutas de React. Configura las variables de entorno de Supabase y Adsterra en Netlify antes de desplegar la versión de producción.
+Importa este repositorio en Netlify y utiliza `npm run build` como comando de compilación y `dist` como directorio de publicación. `netlify.toml` incluye estos ajustes, la regla para acceder directamente a las rutas de React y las variables públicas de producción de Supabase y Adsterra aprobadas para `luisfseriesplus.netlify.app`. Para otro dominio, actualiza la configuración de autenticación y las zonas publicitarias correspondientes.
 
 Las imágenes migradas se encuentran en `public/posters`. Al añadir nuevos registros desde Supabase puedes usar imágenes públicas HTTPS o subirlas a un bucket público de Storage destinado a carátulas.

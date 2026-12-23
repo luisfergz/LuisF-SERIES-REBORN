@@ -2,6 +2,17 @@
   command = "npm run build"
   publish = "dist"
 
+[context.production.environment]
+  # Public client settings embedded in the browser build.
+  VITE_SUPABASE_URL = "https://ssveotgarmzacudmtvio.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_FcesX3Sc__EhXk4t5Pgz3A_PucZ2539"
+  VITE_ADSTERRA_TOP_KEY = "59d2bf542c4d95df55380e565884cea1"
+  VITE_ADSTERRA_CATALOG_KEY = "06c486f3ad85974eec086c2620ce92c9"
+  VITE_ADSTERRA_DETAIL_KEY = "5d21cbf03e3ae5b7a6b07435dc1b5384"
+  VITE_ADSTERRA_MOBILE_KEY = "bba4a8be7975efba86d2fdb248e1db9d"
+  VITE_ADSTERRA_HOST = "bancadeltempoidea.org"
+  VITE_ADSTERRA_SCRIPT_PATH = "/22/{key}"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

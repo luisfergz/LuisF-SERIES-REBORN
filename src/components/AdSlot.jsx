@@ -1,19 +1,23 @@
+import { useEffect, useState } from 'react'
+
 const zones = {
   top: { key: import.meta.env.VITE_ADSTERRA_TOP_KEY, width: 728, height: 90 },
-  catalog: { key: import.meta.env.VITE_ADSTERRA_CATALOG_KEY, width: 728, height: 90 },
+  catalog: { key: import.meta.env.VITE_ADSTERRA_CATALOG_KEY, width: 468, height: 60 },
   detail: { key: import.meta.env.VITE_ADSTERRA_DETAIL_KEY, width: 300, height: 250 },
   mobile: { key: import.meta.env.VITE_ADSTERRA_MOBILE_KEY, width: 320, height: 50 },
 }
 
-function Banner({ zone, className = '' }) {
+function Banner({ zone }) {
   const { key, width, height } = zones[zone]
   const host = import.meta.env.VITE_ADSTERRA_HOST?.trim()
-  const configured = /^[a-zA-Z0-9]{16,80}$/.test(key || '') && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(host || '')
+  const scriptPath = import.meta.env.VITE_ADSTERRA_SCRIPT_PATH?.trim() || '/{key}/invoke.js'
+  const validPath = /^\/(?:[a-zA-Z0-9._-]+\/)*\{key\}(?:\/[a-zA-Z0-9._-]+)*$/.test(scriptPath)
+  const configured = /^[a-zA-Z0-9]{16,80}$/.test(key || '') && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(host || '') && validPath
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} })
-  const document = configured ? `<!doctype html><html><body style="margin:0"><script>var atOptions=${options};</script><script src="https://${host}/${key}/invoke.js"></script></body></html>` : ''
+  const document = configured ? `<!doctype html><html><body style="margin:0"><script>var atOptions=${options};</script><script data-cfasync="false" src="https://${host}${scriptPath.replace('{key}', key)}"></script></body></html>` : ''
 
   return (
-    <aside aria-label="Publicidad" className={`ad-slot ${className}`}>
+    <aside aria-label="Publicidad" className="ad-slot flex">
       <span className="ad-label">PUBLICIDAD</span>
       {configured ? <iframe title={`Publicidad ${zone}`} srcDoc={document} width={width} height={height} loading="lazy" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
         : <div className="ad-placeholder" style={{ minHeight: zone === 'detail' ? 110 : 62 }}>Espacio publicitario</div>}
@@ -21,7 +25,16 @@ function Banner({ zone, className = '' }) {
   )
 }
 
-export default function AdSlot({ zone = 'top' }) {
+export default function AdSlot({ zone = 'top', desktopOnly = false }) {
+  const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)')
+    const update = event => setMobile(event.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
   if (zone === 'detail') return <Banner zone="detail" />
-  return <><Banner zone={zone} className="hidden md:flex" /><Banner zone="mobile" className="flex md:hidden" /></>
+  if (mobile) return desktopOnly ? null : <Banner zone="mobile" />
+  return <Banner zone={zone} />
 }
