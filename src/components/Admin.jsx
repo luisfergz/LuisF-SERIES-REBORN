@@ -6,7 +6,9 @@ import { artworkTypes, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
+import { buildMetadataPatch } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
+import MetadataImport from './MetadataImport'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const emptySource = () => ({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
 
@@ -381,6 +383,7 @@ function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, u
 function Editor({ item, position, onSaved }) {
   const [draft, setDraft] = useState(() => draftFrom(item, position))
   const [modal, setModal] = useState(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [activity, setActivity] = useState('')
   const [error, setError] = useState('')
@@ -517,6 +520,31 @@ function Editor({ item, position, onSaved }) {
     })
   }
 
+  function applyMetadata(metadata, selected) {
+    return run('Importando datos…', async () => {
+      let current = draft
+      if (itemId) {
+        const { data, error: readError } = await supabase.from('catalog').select('*').eq('id', itemId).single()
+        if (readError) throw readError
+        current = draftFrom(data, position)
+      }
+      const changes = buildMetadataPatch(current, metadata, selected)
+      if (!Object.keys(changes).length) throw new Error('Los datos seleccionados ya coinciden con la ficha.')
+      const serialized = Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, serializeField(key, value)]))
+      if (itemId) {
+        const { data, error: saveError } = await supabase.from('catalog').update(serialized).eq('id', itemId).select('*').single()
+        if (saveError) throw saveError
+        const nextDraft = draftFrom(data, position)
+        setStoredArtwork(previous => mergeArtwork(previous, attachedArtwork(nextDraft)))
+        setDraft(nextDraft)
+        onSaved(data)
+      } else {
+        setDraft({ ...current, ...changes })
+      }
+      setImportOpen(false)
+    })
+  }
+
   function create() {
     return run('Creando contenido…', async () => {
       const payload = Object.fromEntries(Object.entries(draft).map(([field, value]) => [field, serializeField(field, value)]))
@@ -544,6 +572,9 @@ function Editor({ item, position, onSaved }) {
     <div className="content-editor-heading"><span className="editor-heading-icon"><SquarePen size={22}/></span><div><h1>{item ? 'Editar contenido' : 'Agregar contenido'}</h1>{item && <p>{draft.title}</p>}</div>{item && <Link to={`/${draft.type === 'pelicula' ? 'peliculas' : 'series'}/${item.id}`} className="editor-view-link"><ExternalLink size={16}/> Ver ficha</Link>}</div>
 
     <EditorPanel title="Información general">
+      <div className="metadata-import-bar">
+        <button type="button" className="editor-upload-button" disabled={busy} onClick={() => { setError(''); setImportOpen(true) }}><Search size={17}/> Importar desde IMDb</button>
+      </div>
       <EditorRow field="title" onEdit={open}>{draft.title || undefined}</EditorRow>
       <EditorRow field="type" onEdit={open}>{draft.type === 'pelicula' ? 'Película' : 'Serie'}</EditorRow>
       <EditorRow field="genre" onEdit={open}>{draft.genre || undefined}</EditorRow>
@@ -575,6 +606,8 @@ function Editor({ item, position, onSaved }) {
       <button className="editor-save" type="button" onClick={create} disabled={busy}><Save size={16}/> {busy ? activity : 'Crear contenido'}</button>
     </div>}
     {modal && <EditDialog key={modal.field} modal={modal} onChange={setModalValue} onClose={close} onSave={saveModal} error={error} busy={busy} activity={activity} unchanged={JSON.stringify(modal.value) === JSON.stringify(draft[modal.field])} uploads={uploads}/>}
+    {importOpen && <MetadataImport draft={draft} existing={Boolean(itemId)} busy={busy} activity={activity} error={error}
+      onApply={applyMetadata} onClose={() => { setImportOpen(false); setError('') }}/>}
   </div>
 }
 

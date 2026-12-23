@@ -42,6 +42,12 @@ on conflict (user_id) do nothing;
 
 La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, agregar temporadas con carátulas y enlaces y registrar datos técnicos desde la web. Los cambios de títulos existentes se guardan individualmente desde sus ventanas de edición. La descripción admite Markdown, incluida una vista previa con encabezados, listas, negritas, enlaces y tablas. Las cuentas normales pueden editar su propio nombre de usuario y avatar desde el perfil.
 
+### Importación de datos mediante un enlace de IMDb
+
+En Agregar contenido o Editar contenido, pulsa Importar desde IMDb y pega el enlace de una serie o película. La función de Netlify comprueba los permisos del administrador y consulta el identificador en [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access/en). Si hay un extracto de Wikipedia disponible, se incluye su atribución y licencia en la descripción. No se necesita configurar una clave de Wikimedia.
+
+Selecciona los campos que quieres importar desde la vista previa. La información técnica se añade a los datos que falten y las temporadas se preparan cuando todavía están vacías. Los enlaces de descarga y las carátulas se completan en el editor.
+
 ### Carga de imágenes con ImgBB
 
 En Netlify, configura `IMGBB_API_KEY` en Environment variables como un secreto disponible para Functions. Para desarrollo local con Netlify Dev, utiliza la misma variable en `.env`, excluido de Git. Nunca añadas el prefijo `VITE_` a esta clave. En otro proyecto de Supabase, configura también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de ejecución de la función de Netlify.

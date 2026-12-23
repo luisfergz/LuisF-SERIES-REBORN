@@ -118,13 +118,13 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
           <Link className="secondary-button" to={`/ayuda?serie=${encodeURIComponent(item.id)}`}><Flag size={17}/> Reportar</Link>
           {isAdmin && <Link className="secondary-button" to={`/admin/editar/${item.id}`}><Pencil size={17}/> Editar ficha</Link>}
         </div></div></div>
-      <div className="detail-main"><div><h2>Temporadas y datos de la serie</h2>
-        {!sources.length && <p className="detail-panel text-slate-400">Aún no se han añadido temporadas.</p>}
+      <div className="detail-main"><div><h2>{item.type === 'pelicula' ? 'Datos de la película' : 'Temporadas y datos de la serie'}</h2>
+        {!sources.length && <p className="detail-panel text-slate-400">{item.type === 'pelicula' ? 'Aún no se han añadido datos.' : 'Aún no se han añadido temporadas.'}</p>}
         {!sources.length && noteContent && <section className="detail-panel">{noteContent}</section>}
         {sources.map((source,index)=>{
           const technical = source.technical || {}
-          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : 'Temporadas')}</h3></div>
-            <SeasonCards source={source} seriesPoster={item.poster}/>
+          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : item.type === 'pelicula' ? (source.seasons?.length ? 'Descargas' : 'Información') : 'Temporadas')}</h3></div>
+            {(item.type === 'serie' || source.seasons?.length > 0) && <SeasonCards source={source} seriesPoster={item.poster}/>}
             {index === 0 && noteContent && <section className="mt-6">{noteContent}</section>}
             {Object.keys(technical).length > 0 && <><h3 className="mt-6 mb-3 text-lg font-bold">Información técnica</h3><dl className="technical-grid">{Object.entries(technical).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
             {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
