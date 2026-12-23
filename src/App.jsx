@@ -101,7 +101,6 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   if (!item && !catalogReady) return <div className="empty-state">Cargando contenido...</div>
   if (!item) return <div className="content-wrap page-content empty-state"><h1>Título no encontrado</h1><Link to="/series" className="primary-button">Volver al catálogo</Link></div>
   const sources = item.sources || []
-  const sourceUrl = sources.map(source => externalUrl(source.source_url)).find(Boolean)
   return <div className="detail-page">
     <div className="detail-backdrop"><img src={artworkUrl(item.backdrop || item.poster)} alt="" decoding="async"/></div>
     <div className="content-wrap detail-content">
@@ -111,18 +110,15 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
         {item.tagline && <p className="text-brand font-semibold mb-3">{item.tagline}</p>}
         <MarkdownContent className="detail-synopsis" text={item.description}/>
         <div className="flex flex-wrap gap-3 mt-6">
-          {sourceUrl && <a className="primary-button" href={sourceUrl} target="_blank" rel="noreferrer"><ExternalLink size={18}/> Ver ficha original</a>}
           <button className="secondary-button" onClick={()=>toggle(item.id)}>{saved.includes(item.id) ? <Check size={18}/> : <Bookmark size={18}/>} {saved.includes(item.id) ? 'En mi lista' : 'Añadir a mi lista'}</button>
           <Link className="secondary-button" to={`/ayuda?serie=${encodeURIComponent(item.id)}`}><Flag size={17}/> Reportar</Link>
           {isAdmin && <Link className="secondary-button" to={`/admin/editar/${item.id}`}><Pencil size={17}/> Editar ficha</Link>}
         </div></div></div>
       <div className="detail-main"><div><h2>Temporadas y datos de la serie</h2>
-        {item.note && <div className="notice">{item.note}</div>}
         {!sources.length && <p className="detail-panel text-slate-400">Aún no se han añadido temporadas.</p>}
         {sources.map((source,index)=>{
-          const url = externalUrl(source.source_url)
           const technical = source.technical || {}
-          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : 'Temporadas')}</h3>{url && <a className="see-all" href={url} target="_blank" rel="noreferrer">Ficha original <ExternalLink size={15}/></a>}</div>
+          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : 'Temporadas')}</h3></div>
             <SeasonCards source={source} seriesPoster={item.poster}/>
             {Object.keys(technical).length > 0 && <><h3 className="mt-6 mb-3 text-lg font-bold">Información técnica</h3><dl className="technical-grid">{Object.entries(technical).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
             {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
