@@ -128,6 +128,10 @@ main { flex: 1; }
 .technical-grid > div { padding: 13px; background: #111a2a; overflow-wrap: anywhere; }
 .technical-grid dt { color: #91a0b6; font-size: 12px; margin-bottom: 4px; }
 .technical-grid dd { font-size: 14px; font-weight: 600; color: #e9eef8; }
+.artwork-credits h3 { font-size: 15px; margin-bottom: 10px; }
+.artwork-credits ul { color: #a7b4c5; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.artwork-credits li + li { margin-top: 6px; }
+.artwork-credits a { color: #f69a9e; }
 .help-strip { padding: 24px; background: #182332; border: 1px solid #2b374a; border-radius: 13px; display: flex; align-items: center; gap: 17px; }
 .help-icon { color: #f87171; background: #ef444414; border-radius: 12px; padding: 14px; }
 .help-strip h3 { font-weight: 750; font-size: 19px; }
@@ -269,6 +273,17 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .metadata-field .metadata-current { color: #aaa5b3; font-size: 12px; margin-top: 8px; }
 .metadata-match { margin-left: 8px; color: #a6bfa9; font-size: 11px; }
 .metadata-field.unchanged { opacity: .8; }
+.metadata-artwork-section { padding: 16px 15px; border-top: 1px solid #3a3841; }
+.metadata-artwork-section h3 { font-size: 15px; font-weight: 750; }
+.metadata-artwork-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(140px,1fr)); gap: 10px; margin-top: 12px; }
+.metadata-artwork-card { border: 1px solid #3b3844; border-radius: 9px; background: #24232a; overflow: hidden; min-width: 0; }
+.metadata-artwork-card > img { display: block; width: 100%; aspect-ratio: 2/3; object-fit: contain; background: #18171c; }
+.metadata-artwork-choice { display: flex; align-items: flex-start; gap: 7px; padding: 10px; }
+.metadata-artwork-choice input { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; accent-color: #985ff6; }
+.content-edit-dialog-body .metadata-artwork-choice label { font-size: 12px; color: #f0edf5; cursor: pointer; }
+.metadata-artwork-choice p { color: #a8a4b0; font-size: 11px; margin-top: 3px; }
+.metadata-artwork-choice a { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #c7aaff; margin-top: 5px; }
+.album-image-credit { padding: 0 10px 9px; color: #c4a6ff; font-size: 11px; }
 .album-upload-status { border-radius: 9px; background: #2b2635; border: 1px solid #51416d; color: #e5d7ff; padding: 12px; margin-top: 12px; font-size: 12px; line-height: 1.6; }
 .album-upload-status p { color: #c6bdcf; margin-top: 4px; }
 .album-upload-status.verified { display: flex; gap: 7px; align-items: center; background: #1d302b; border-color: #31594b; color: #9ee2ba; }

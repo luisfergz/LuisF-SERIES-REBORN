@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
 import { supabase } from '../supabase'
-import { artworkTypes, uploadArtwork } from '../imgbb'
+import { artworkTypes, importArtwork, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
-import { buildMetadataPatch } from '../metadataImport'
+import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
 import MetadataImport from './MetadataImport'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -129,6 +129,7 @@ function AlbumField({ uploads }) {
         <a className="album-image-link" href={imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir enlace directo: ${image.label}`}><ExternalLink size={15}/></a>
         <button type="button" className="album-image-delete" title="Eliminar del álbum" aria-label={`Eliminar del álbum: ${image.label}`} disabled={uploads.albumLoading} onClick={() => setPendingRemoval({ image, usages: uploads.usage(image.url) })}><Trash2 size={16}/></button>
       </span></div>
+      {image.credit?.provider && externalUrl(image.credit.sourceUrl) && <p className="album-image-credit"><a href={externalUrl(image.credit.sourceUrl)} target="_blank" rel="noreferrer">{image.credit.provider} <ExternalLink size={10} className="inline"/></a></p>}
       {uploads.records[image.url]?.albumSaved === false && uploads.existing && <AlbumUploadStatus record={uploads.records[image.url]} uploads={uploads}/>}
     </article>)}</div> : <p className="album-empty"><ImagePlus size={27}/> El álbum se llenará automáticamente con las imágenes del título.</p>}
     {pendingRemoval && <DeleteArtworkDialog usages={pendingRemoval.usages}
@@ -150,8 +151,15 @@ function EditableRows({ rows, fields, onChange, addLabel }) {
   return <div className="space-y-2">{rows.map((row, index) => <div className="admin-fields-row" key={index}>{fields.map(([key, label]) => <label key={key}>{label}<input value={row[key]} onChange={e => update(index, key, e.target.value)} /></label>)}<button className="icon-button self-end" type="button" aria-label={`Quitar fila ${index + 1}`} onClick={() => onChange(rows.filter((_, i) => i !== index))}><Trash2 size={17}/></button></div>)}<button type="button" className="secondary-button" onClick={() => onChange([...rows, Object.fromEntries(fields.map(([key]) => [key, '']))])}><Plus size={16}/>{addLabel}</button></div>
 }
 
-function SourceEditor({ source, index, change, remove, uploads }) {
-  return <section className="admin-source"><div className="section-heading mb-3"><h3>Versión {index + 1}</h3><button type="button" className="icon-button" aria-label={`Quitar versión ${index + 1}`} onClick={remove}><Trash2 size={17}/></button></div><div className="admin-fields-row"><label>Nombre de la versión<input value={source.label} placeholder="Ej. WEB-DL" onChange={e => change('label', e.target.value)}/></label><label>Enlace de la ficha original<input value={source.source_url} placeholder="https://..." onChange={e => change('source_url', e.target.value)}/></label></div><h4 className="mt-5 mb-2 font-semibold">Temporadas</h4><SeasonEditor seasons={source.seasons} onChange={value=>change('seasons',value)} uploads={uploads}/><h4 className="mt-5 mb-2 font-semibold">Información técnica</h4><EditableRows rows={source.technical} fields={[[ 'label','Dato'],['value','Valor']]} onChange={value => change('technical', value)} addLabel="Añadir dato técnico"/><label className="mt-4">Información adicional<textarea rows={2} value={source.technical_text} onChange={e => change('technical_text', e.target.value)}/></label></section>
+function SourceEditor({ source, index, multiple, change, remove, uploads }) {
+  return <section className="admin-source">
+    {multiple && <div className="section-heading mb-3"><h3>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</h3><button type="button" className="icon-button" aria-label={`Quitar versión ${index + 1}`} onClick={remove}><Trash2 size={17}/></button></div>}
+    <h4 className="mb-2 font-semibold">Temporadas</h4>
+    <SeasonEditor seasons={source.seasons} onChange={value=>change('seasons',value)} uploads={uploads}/>
+    <h4 className="mt-5 mb-2 font-semibold">Información técnica</h4>
+    <EditableRows rows={source.technical} fields={[[ 'label','Dato'],['value','Valor']]} onChange={value => change('technical', value)} addLabel="Añadir dato técnico"/>
+    <label className="mt-4">Información adicional<textarea rows={2} value={source.technical_text} onChange={e => change('technical_text', e.target.value)}/></label>
+  </section>
 }
 
 function checkedUrl(value, name, artwork = false) {
@@ -250,11 +258,10 @@ function SourceSummary({ sources }) {
   if (!sources.length) return <span className="editor-muted">Sin temporadas ni versiones añadidas</span>
   return <div className="editor-source-list">{sources.map((source, index) => <div key={index}>
     <div className="editor-source-summary">
-      <strong>{source.label || `Versión ${index + 1}`}</strong>
+      {sources.length > 1 && <strong>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</strong>}
       <span>{source.seasons.length} {source.seasons.length === 1 ? 'temporada' : 'temporadas'}</span>
     </div>
     <div className="editor-season-summary">{source.seasons.map((season, i) => <span key={i} title={season.group || undefined}>{season.label}</span>)}</div>
-    {source.source_url && <p className="editor-muted break-all">{source.source_url}</p>}
   </div>)}</div>
 }
 
@@ -285,8 +292,8 @@ function ModalField({ field, value, onChange, uploads }) {
   </>
   if (field === 'poster' || field === 'backdrop') return <ArtworkField label={config.label} value={value} kind={field} onValue={onChange} uploads={uploads}/>
   if (field === 'sources') return <>
-    {value.map((source, index) => <SourceEditor key={index} index={index} source={source} uploads={uploads} change={(key, next) => onChange(value.map((entry, i) => i === index ? { ...entry, [key]: next } : entry))} remove={() => onChange(value.filter((_, i) => i !== index))}/>)}
-    <button type="button" className="secondary-button" onClick={() => onChange([...value, emptySource()])}><Plus size={16}/> Añadir versión</button>
+    {value.map((source, index) => <SourceEditor key={index} index={index} multiple={value.length > 1} source={source} uploads={uploads} change={(key, next) => onChange(value.map((entry, i) => i === index ? { ...entry, [key]: next } : entry))} remove={() => onChange(value.filter((_, i) => i !== index))}/>)}
+    <button type="button" className="secondary-button" onClick={() => onChange([...value, emptySource()])}><Plus size={16}/> {value.length ? 'Añadir versión' : 'Añadir temporadas y datos'}</button>
   </>
   if (field === 'position') return <label>{config.label}<input type="number" required value={value} onChange={e => onChange(e.target.value)} /></label>
   if (field === 'genre') return <label>Género<input required value={value} list="catalog-editor-genres" onChange={e => onChange(e.target.value)}/><datalist id="catalog-editor-genres">{['Animación', 'Anime', 'Acción real', 'Animación para adultos', 'Drama', 'Comedia'].map(genre => <option key={genre} value={genre}/>)}</datalist></label>
@@ -430,10 +437,15 @@ function Editor({ item, position, onSaved }) {
   }
 
   async function persistArtwork(record) {
-    if (!itemId || record.albumSaved) return
+    if (!itemId || record.albumSaved) return record
     try {
-      await registerCatalogArtwork(itemId, record)
-      setRecords(previous => ({ ...previous, [record.url]: { ...record, albumSaved: true } }))
+      const registered = { ...record, ...await registerCatalogArtwork(itemId, record), albumSaved: true }
+      setRecords(previous => {
+        const next = { ...previous }
+        if (record.url !== registered.url) delete next[record.url]
+        return { ...next, [registered.url]: registered }
+      })
+      return registered
     } catch {
       throw new Error('La imagen se subió a ImgBB, pero no pudo guardarse en el álbum. Puedes reintentar su guardado sin volver a subirla.')
     }
@@ -528,7 +540,51 @@ function Editor({ item, position, onSaved }) {
         if (readError) throw readError
         current = draftFrom(data, position)
       }
-      const changes = buildMetadataPatch(current, metadata, selected)
+      let changes = buildMetadataPatch(current, metadata, selected)
+      const target = { ...current, ...changes }
+      const choices = selectedArtwork(metadata, selected, target.type)
+      if (choices.length) {
+        const available = new Map(Object.values(records).filter(record => record.origin_url).map(record => [record.origin_url, record]))
+        if (itemId) {
+          const album = await readCatalogAlbum(itemId)
+          for (const entry of album) {
+            if (entry.origin_url) available.set(entry.origin_url, { ...entry, albumSaved: true })
+          }
+        }
+        const uploaded = []
+        const failures = []
+        for (const [index, choice] of choices.entries()) {
+          setActivity(`Importando imagen ${index + 1} de ${choices.length}…`)
+          try {
+            let record = available.get(choice.image.url)
+            if (!record) {
+              const result = await importArtwork(choice.image, { title: target.title || metadata.title, kind: choice.kind, catalogId: itemId || '' })
+              record = { url: result.url, viewer_url: result.viewerUrl, kind: choice.kind, albumSaved: result.albumSaved,
+                origin_url: result.originUrl, credit: result.credit }
+              setRecords(previous => ({ ...previous, [record.url]: record }))
+            }
+            const registered = await persistArtwork(record)
+            available.set(choice.image.url, registered)
+            uploaded.push({ ...choice, url: registered.url })
+          } catch (failure) {
+            failures.push(`${choice.label} — ${failure.message || 'No se pudo importar.'}`)
+          }
+        }
+        if (failures.length) throw new Error(`Se completaron ${choices.length - failures.length} de ${choices.length} imágenes. Puedes reintentar la importación.\n${failures.join('\n')}`)
+        if (itemId) {
+          // Reload the ficha after the remote uploads so that edits made in
+          // another session during the import are included in the merge.
+          const { data, error: readError } = await supabase.from('catalog').select('*').eq('id', itemId).single()
+          if (readError) throw readError
+          current = draftFrom(data, position)
+          changes = buildMetadataPatch(current, metadata, selected)
+        }
+        const updated = { ...current, ...changes }
+        if (updated.type !== 'serie' && uploaded.some(image => image.kind === 'season')) {
+          throw new Error('El tipo del contenido cambió durante la importación. Revisa la ficha y vuelve a intentarlo.')
+        }
+        Object.assign(changes, buildArtworkPatch(updated, uploaded))
+      }
       if (!Object.keys(changes).length) throw new Error('Los datos seleccionados ya coinciden con la ficha.')
       const serialized = Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, serializeField(key, value)]))
       if (itemId) {
@@ -553,7 +609,7 @@ function Editor({ item, position, onSaved }) {
         newCatalogId.current = `${slug}-${crypto.randomUUID().slice(0, 8)}`
       }
       const id = newCatalogId.current
-      const artwork = Object.values(records).map(({ url, viewer_url, kind }) => ({ url, viewer_url, kind }))
+      const artwork = Object.values(records).map(({ url, viewer_url, kind, origin_url, credit }) => ({ url, viewer_url, kind, origin_url, credit }))
       let { data, error: saveError } = await supabase.rpc('create_catalog_with_artwork', { p_item: { id, ...payload }, p_artwork: artwork }).single()
       if (saveError) {
         // If the response was interrupted after commit, retrying must not

@@ -7,6 +7,7 @@ import PosterCard from './components/PosterCard'
 import AdSlot from './components/AdSlot'
 import { AdminCatalog, AdminEditor, AdminGate, externalUrl } from './components/Admin'
 import SeasonCards from './components/SeasonCards'
+import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
 import { artworkUrl } from './artwork'
 
@@ -130,6 +131,7 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
             {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
           </section>
         })}
+        <ArtworkCredits item={item}/>
       </div><div><AdSlot zone="detail"/><div className="detail-panel mt-4"><h3 className="font-bold mb-2">Reproductor recomendado</h3><p className="text-sm text-slate-400">Reproduce tus series con VLC.</p><a href="https://www.videolan.org/vlc/" target="_blank" rel="noreferrer" className="see-all mt-4">Visitar VLC <ExternalLink size={16}/></a></div></div></div>
     </div></div>
 }

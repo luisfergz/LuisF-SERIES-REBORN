@@ -1,4 +1,5 @@
 import { parseImdbId } from '../../src/imdbId.js'
+import { lookupArtwork } from './metadata-artwork.mjs'
 
 const userAgent = 'LuisFSeriesPlus/1.0 (https://luisfseriesplus.netlify.app/)'
 const wikidataApi = 'https://www.wikidata.org/w/api.php'
@@ -10,14 +11,15 @@ export class MetadataError extends Error {
   }
 }
 
-async function getJson(endpoint, parameters, signal) {
+async function getJson(endpoint, parameters, signal, allowMissing = false) {
   const url = new URL(endpoint)
   url.search = new URLSearchParams(parameters).toString()
   const response = await fetch(url, {
     headers: { Accept: 'application/json', 'User-Agent': userAgent },
     signal,
   })
-  if (response.status === 429) throw new MetadataError('Wikimedia ha limitado temporalmente las consultas. Inténtalo más tarde.', 503)
+  if (allowMissing && response.status === 404) return null
+  if (response.status === 429) throw new MetadataError('El servicio de datos ha limitado temporalmente las consultas. Inténtalo más tarde.', 503)
   if (!response.ok) throw new MetadataError('Wikimedia no está disponible en este momento.')
   const data = await response.json()
   if (data.error) throw new MetadataError('El servicio de datos no pudo completar la consulta.')
@@ -135,11 +137,12 @@ export async function lookupWikidataMetadata(input) {
   const countryIds = entityIds(entity, 'P495')
   const classIds = entityIds(entity, 'P31')
   const labelIds = [...new Set([...genreIds, ...countryIds, ...classIds])].slice(0, 50)
-  const [labelsResult, wikiResult] = await Promise.allSettled([
+  const [labelsResult, wikiResult, artworkResult] = await Promise.allSettled([
     labelIds.length ? getJson(wikidataApi, {
       action: 'wbgetentities', ids: labelIds.join('|'), props: 'labels', languages: 'es|en', format: 'json',
     }, signal) : Promise.resolve({ entities: {} }),
     wikipediaDescription(entity, signal),
+    lookupArtwork(entity, type, imdbId, getJson, signal),
   ])
   const labelEntities = labelsResult.status === 'fulfilled' ? labelsResult.value.entities || {} : {}
   const names = ids => [...new Set(ids.map(qid => localized(labelEntities[qid]?.labels)).filter(Boolean))]
@@ -147,6 +150,7 @@ export async function lookupWikidataMetadata(input) {
   const countries = names(countryIds)
   const classes = names(classIds)
   const wiki = wikiResult.status === 'fulfilled' ? wikiResult.value : null
+  const artwork = artworkResult.status === 'fulfilled' ? artworkResult.value : { poster: null, seasons: [], partial: true }
   const shortDescription = localized(entity.descriptions)
   const titles = values(entity, 'P1476')
   const title = (entity.labels?.es?.value || titles.find(value => value.language === 'es')?.text ||
@@ -169,7 +173,7 @@ export async function lookupWikidataMetadata(input) {
     imdbId, title, type, genre: primaryGenre(genres, classes, shortDescription),
     description: wiki?.text || capitalize(shortDescription),
     summary: capitalize(shortDescription), technical,
-    seasonCount: seasonCount <= 100 ? seasonCount : 0,
+    seasonCount: seasonCount <= 100 ? seasonCount : 0, artwork,
     wikidataUrl: `https://www.wikidata.org/wiki/${id}`,
     wikipediaUrl: wiki?.url || '',
     language: wiki?.language || (entity.descriptions?.es?.value ? 'es' : 'en'),

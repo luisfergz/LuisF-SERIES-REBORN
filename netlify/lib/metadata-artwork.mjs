@@ -1,0 +1,92 @@
+import { artworkSourceUrl, importedCredit } from '../../src/importedArtwork.js'
+
+function candidate(url, preview, credit) {
+  const origin = artworkSourceUrl(url)
+  if (!origin) return null
+  const verifiedCredit = importedCredit(credit, origin)
+  if (!verifiedCredit) return null
+  return { url: origin, preview: artworkSourceUrl(preview) || origin, credit: verifiedCredit }
+}
+
+function tvmazeImage(item, title, sourceUrl) {
+  if (!item.image) return null
+  return candidate(item.image.original || item.image.medium, item.image.medium, {
+    provider: 'TVmaze', sourceUrl, title, author: '',
+    licenseName: 'CC BY-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
+  })
+}
+
+async function tvmazeArtwork(imdbId, getJson, signal) {
+  const show = await getJson('https://api.tvmaze.com/lookup/shows', { imdb: imdbId }, signal, true)
+  if (!show || show.externals?.imdb !== imdbId || !Number.isSafeInteger(show.id)) return { poster: null, seasons: [] }
+  const poster = tvmazeImage(show, show.name, show.url)
+  let seasons
+  try { seasons = await getJson(`https://api.tvmaze.com/shows/${show.id}/seasons`, {}, signal) }
+  catch { return { poster, seasons: [], partial: true } }
+  return {
+    poster,
+    seasons: (Array.isArray(seasons) ? seasons : [])
+      .filter(season => Number.isSafeInteger(season.number) && season.number > 0 && season.number <= 100)
+      .map(season => ({ number: season.number, image: tvmazeImage(season, `${show.name} · Temporada ${season.number}`, season.url || show.url) }))
+      .filter(season => season.image).sort((a, b) => a.number - b.number),
+  }
+}
+
+function textFromHtml(value) {
+  return String(value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function commonsCandidate(page) {
+  const info = page.imageinfo?.[0]
+  if (!info || !['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(info.mime)) return null
+  const metadata = info.extmetadata || {}
+  const licenseName = textFromHtml(metadata.LicenseShortName?.value)
+  const licenseUrl = String(metadata.LicenseUrl?.value || '').replace(/^http:/i, 'https:')
+  const freelyReusable = /^(public domain|cc0(?: 1\.0)?|cc by(?:-sa)? \d\.\d)$/i.test(licenseName)
+    || /^cc by(?:-sa)? \d\.\d (?:[a-z]+\s*)+$/i.test(licenseName)
+  const author = textFromHtml(metadata.Artist?.value || metadata.Credit?.value)
+  if (!freelyReusable || (/^cc by/i.test(licenseName) && (!licenseUrl || !author))) return null
+  // Use the sized Commons image when available. This is suitable for the
+  // same WebP optimization limits as manually uploaded images.
+  return candidate(info.url, info.thumburl || info.url, {
+    provider: 'Wikimedia Commons', sourceUrl: info.descriptionurl,
+    title: page.title.replace(/^File:/, ''), author, licenseName, licenseUrl,
+  })
+}
+
+async function commonsPoster(entity, getJson, signal) {
+  const claimed = property => (entity.claims?.[property] || [])
+    .filter(claim => claim.rank !== 'deprecated')
+    .map(claim => claim.mainsnak?.datavalue?.value)
+    .filter(value => typeof value === 'string')
+  const posterNames = [...new Set([
+    ...claimed('P3383'), ...claimed('P18').filter(name => /poster|cartel|affiche|plakat|portada/i.test(name)),
+  ])].slice(0, 10)
+  if (!posterNames.length) return null
+  const response = await getJson('https://commons.wikimedia.org/w/api.php', {
+    action: 'query', prop: 'imageinfo', iiprop: 'url|mime|extmetadata',
+    titles: posterNames.map(name => `File:${name}`).join('|'), iiurlwidth: '600',
+    format: 'json', formatversion: '2', redirects: '1',
+  }, signal)
+  const pages = response.query?.pages || []
+  for (const name of posterNames) {
+    const page = pages.find(entry => entry.title?.replaceAll('_', ' ').toLowerCase() === `File:${name.replaceAll('_', ' ')}`.toLowerCase())
+    const image = page && commonsCandidate(page)
+    if (image) return image
+  }
+  return pages.map(commonsCandidate).find(Boolean) || null
+}
+
+export async function lookupArtwork(entity, type, imdbId, getJson, signal) {
+  let artwork = { poster: null, seasons: [] }
+  let partial = false
+  if (type === 'serie') {
+    try { artwork = await tvmazeArtwork(imdbId, getJson, signal); partial = Boolean(artwork.partial) }
+    catch { partial = true }
+  }
+  if (!artwork.poster) {
+    try { artwork.poster = await commonsPoster(entity, getJson, signal) }
+    catch { partial = true }
+  }
+  return { ...artwork, partial }
+}

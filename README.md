@@ -32,7 +32,7 @@ El catálogo público se leerá desde Supabase. El servicio también gestiona el
 
 ## Administración del catálogo
 
-Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta `supabase/image-albums.sql` y `supabase/catalog-artwork.sql` para asociar automáticamente las imágenes a los álbumes internos del catálogo. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
+Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta `supabase/image-albums.sql`, `supabase/catalog-artwork.sql` y, a continuación, `supabase/imported-artwork.sql` para asociar automáticamente las imágenes y sus créditos a los álbumes internos del catálogo. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
 
 ```sql
 insert into public.catalog_admins (user_id)
@@ -46,7 +46,7 @@ La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. 
 
 En Agregar contenido o Editar contenido, pulsa Importar desde IMDb y pega el enlace de una serie o película. La función de Netlify comprueba los permisos del administrador y consulta el identificador en [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access/en). Si hay un extracto de Wikipedia disponible, se incluye su atribución y licencia en la descripción. No se necesita configurar una clave de Wikimedia.
 
-Selecciona los campos que quieres importar desde la vista previa. La información técnica se añade a los datos que falten y las temporadas se preparan cuando todavía están vacías. Los enlaces de descarga y las carátulas se completan en el editor.
+Selecciona los campos que quieres importar desde la vista previa. La información técnica se añade a los datos que falten y las temporadas se preparan cuando todavía están vacías. Las carátulas de series disponibles en [TVmaze](https://www.tvmaze.com/api) y los carteles reutilizables de Wikimedia Commons se pueden importar al mismo tiempo. Las imágenes se optimizan a WebP, se alojan en ImgBB y se registran en el álbum con sus créditos. Los enlaces de descarga se completan en el editor.
 
 ### Carga de imágenes con ImgBB
 

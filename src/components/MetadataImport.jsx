@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ExternalLink, LoaderCircle, Save, Search, X } from 'lucide-react'
 import { supabase } from '../supabase'
 import { parseImdbId } from '../imdbId'
-import { metadataOptions } from '../metadataImport'
+import { artworkOptions, metadataOptions } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
 
 async function fetchMetadata(url, signal) {
@@ -29,6 +29,7 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
   const [loading, setLoading] = useState(false)
   const [lookupError, setLookupError] = useState('')
   const options = metadata ? metadataOptions(draft, metadata, existing) : []
+  const images = metadata ? artworkOptions(draft, metadata) : []
 
   useEffect(() => {
     const dialog = ref.current
@@ -59,7 +60,8 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
     try {
       const result = await fetchMetadata(value, request.signal)
       setMetadata(result)
-      setSelected(metadataOptions(draft, result, existing).filter(option => option.selected && !option.unchanged).map(option => option.key))
+      setSelected([...metadataOptions(draft, result, existing), ...artworkOptions(draft, result)]
+        .filter(option => option.selected && !option.unchanged).map(option => option.key))
     } catch (failure) {
       if (!request.signal.aborted) setLookupError(failure.message || 'No se pudo buscar la ficha.')
     } finally {
@@ -78,7 +80,7 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
 
   const disabled = busy || loading
   const effectiveType = selected.includes('type') ? metadata?.type : draft.type
-  const applicable = selected.filter(key => key !== 'seasons' || effectiveType === 'serie')
+  const applicable = selected.filter(key => (key !== 'seasons' && !key.startsWith('season-image-')) || effectiveType === 'serie')
 
   return <dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={titleId} onCancel={event => {
     event.preventDefault()
@@ -129,6 +131,24 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
                 {option.current && <p className="metadata-current">Actual · {option.current.length > 180 ? `${option.current.slice(0, 180)}…` : option.current}</p>}
               </div>
             </div>)}
+            <div className="metadata-artwork-section">
+              <h3>Portada y carátulas</h3>
+              <p className="editor-hint">Las imágenes seleccionadas se optimizan y se guardan en ImgBB y en el álbum del título.</p>
+              {metadata.artwork?.partial && <p className="editor-hint">Algunos proveedores de imágenes no están disponibles en este momento.</p>}
+              {images.length ? <div className="metadata-artwork-grid">{images.map(option => <article className="metadata-artwork-card" key={option.key}>
+                <img src={option.image.preview} alt={option.label} loading="lazy" decoding="async"
+                  onError={event => { if (!event.currentTarget.src.endsWith('/canal.jpg')) event.currentTarget.src = '/canal.jpg' }}/>
+                <div className="metadata-artwork-choice">
+                  <input id={`${titleId}-${option.key}`} type="checkbox" checked={applicable.includes(option.key)}
+                    disabled={option.kind === 'season' && effectiveType !== 'serie'} onChange={() => toggle(option.key)}/>
+                  <div>
+                    <label htmlFor={`${titleId}-${option.key}`}>{option.label}</label>
+                    {option.current && <p>La ficha ya tiene imagen.</p>}
+                    <a href={option.image.credit.sourceUrl} target="_blank" rel="noreferrer">{option.image.credit.provider} <ExternalLink size={11}/></a>
+                  </div>
+                </div>
+              </article>)}</div> : <p className="editor-hint">No se encontraron carátulas disponibles para este título.</p>}
+            </div>
           </fieldset>
         </div>}
         {error && <p role="alert" className="editor-error">{error}</p>}

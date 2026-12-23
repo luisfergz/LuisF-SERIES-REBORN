@@ -25,6 +25,35 @@ function displayField(key, value) {
   return key === 'type' ? (value === 'pelicula' ? 'Película' : 'Serie') : value
 }
 
+function seasonNumber(label) {
+  const match = /^(?:temporada|season)\s+0*(\d+)(?:\s*\([^)]*\))?$/i.exec(label.trim())
+  return match ? Number(match[1]) : 0
+}
+
+function artworkCandidates(metadata) {
+  const choices = []
+  if (metadata.artwork?.poster) choices.push({ key: 'poster-image', label: 'Imagen de portada', kind: 'poster', number: 0, image: metadata.artwork.poster })
+  for (const season of metadata.artwork?.seasons || []) choices.push({
+    key: `season-image-${season.number}`, label: `Carátula de temporada ${season.number}`,
+    kind: 'season', number: season.number, image: season.image,
+  })
+  return choices
+}
+
+export function selectedArtwork(metadata, selected, type) {
+  return artworkCandidates(metadata).filter(choice =>
+    selected.includes(choice.key) && (choice.kind === 'poster' || type === 'serie'))
+}
+
+export function artworkOptions(draft, metadata) {
+  return artworkCandidates(metadata).map(choice => {
+    const current = choice.kind === 'poster' ? [draft.poster] :
+      draft.sources.flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster))
+    const hasImage = current.some(url => url && url !== '/canal.jpg')
+    return { ...choice, selected: !hasImage, unchanged: false, current: current.find(url => url && url !== '/canal.jpg') || '' }
+  })
+}
+
 export function metadataOptions(draft, metadata, existing) {
   const options = basicFields.filter(([key]) => metadata[key]).map(([key, label]) => ({
     key, label,
@@ -67,5 +96,37 @@ export function buildMetadataPatch(draft, metadata, selected) {
     })) : first.seasons
     patch.sources = [{ ...first, technical: [...rows, ...additional], seasons }, ...draft.sources.slice(1)]
   }
+  return patch
+}
+
+export function buildArtworkPatch(draft, uploaded) {
+  const patch = {}
+  const seasonImages = new Map()
+  for (const choice of uploaded) {
+    if (choice.kind === 'poster') {
+      if (draft.poster !== choice.url) patch.poster = choice.url
+    } else {
+      seasonImages.set(choice.number, choice.url)
+    }
+  }
+  if (!seasonImages.size) return patch
+  const matched = new Set()
+  const sources = draft.sources.map(source => ({
+    ...source,
+    seasons: source.seasons.map(season => {
+      const number = seasonNumber(season.label)
+      if (!seasonImages.has(number)) return season
+      matched.add(number)
+      return { ...season, poster: seasonImages.get(number) }
+    }),
+  }))
+  const missing = [...seasonImages.entries()].filter(([number]) => !matched.has(number))
+  if (missing.length) {
+    if (!sources.length) sources.push({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
+    sources[0].seasons = [...sources[0].seasons, ...missing.map(([number, poster]) => ({
+      label: `Temporada ${number}`, url: '', poster, group: '', anchor: '',
+    }))]
+  }
+  patch.sources = sources
   return patch
 }

@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { artworkSourceUrl, importedCredit } from './importedArtwork'
 
 export const artworkTypes = 'image/jpeg,image/png,image/webp,image/avif'
 const maxUploadBytes = 2 * 1024 * 1024
@@ -35,7 +36,7 @@ async function callArtworkFunction(body) {
   return result
 }
 
-export async function uploadArtwork(file, { title, kind, catalogId = '' }) {
+export async function uploadArtwork(file, { title, kind, catalogId = '', originUrl = '', credit = null }) {
   if (!title.trim()) throw new Error('Escribe primero el título del contenido.')
   const optimized = await optimizeArtwork(file, kind)
   const slug = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70) || 'contenido'
@@ -44,5 +45,29 @@ export async function uploadArtwork(file, { title, kind, catalogId = '' }) {
   form.set('catalogId', catalogId)
   form.set('kind', kind)
   form.set('image', optimized, `${name}.webp`)
+  if (originUrl) {
+    form.set('originUrl', originUrl)
+    form.set('credit', JSON.stringify(credit))
+  }
   return callArtworkFunction(form)
+}
+
+export async function importArtwork(candidate, options) {
+  const originUrl = artworkSourceUrl(candidate.url)
+  const credit = importedCredit(candidate.credit, originUrl)
+  if (!originUrl || !credit) throw new Error('El origen de la imagen no es válido.')
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) throw new Error('Inicia sesión para importar imágenes.')
+  const response = await fetch('/.netlify/functions/metadata-artwork', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: originUrl, preview: candidate.preview }),
+    signal: AbortSignal.timeout(22000),
+  })
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}))
+    throw new Error(result.error || 'No se pudo obtener la imagen.')
+  }
+  const blob = await response.blob()
+  return uploadArtwork(new File([blob], 'importada', { type: blob.type }), { ...options, originUrl, credit })
 }

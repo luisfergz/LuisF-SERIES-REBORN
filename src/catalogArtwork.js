@@ -37,17 +37,30 @@ export function sortAlbumArtwork(images) {
 
 export async function readCatalogAlbum(catalogId) {
   const { data, error } = await supabase.from('catalog_artwork')
-    .select('url,viewer_url,kind,created_at').eq('catalog_id', catalogId)
+    .select('url,viewer_url,kind,origin_url,credit,created_at').eq('catalog_id', catalogId)
     .order('created_at', { ascending: false })
   if (error) throw error
   return data || []
 }
 
 export async function registerCatalogArtwork(catalogId, entry) {
+  const byOrigin = () => supabase.from('catalog_artwork')
+    .select('url,viewer_url,kind,origin_url,credit').eq('catalog_id', catalogId).eq('origin_url', entry.origin_url).maybeSingle()
+  if (entry.origin_url) {
+    const { data: existing, error } = await byOrigin()
+    if (error) throw error
+    if (existing) return existing
+  }
   const { error } = await supabase.from('catalog_artwork').upsert({
     catalog_id: catalogId, url: entry.url, viewer_url: entry.viewer_url, kind: entry.kind,
+    origin_url: entry.origin_url || '', credit: entry.credit || {},
   }, { onConflict: 'catalog_id,url', ignoreDuplicates: true })
+  if (error && entry.origin_url) {
+    const { data: existing } = await byOrigin()
+    if (existing) return existing
+  }
   if (error) throw error
+  return entry
 }
 
 export function detachArtwork(draft, url) {
