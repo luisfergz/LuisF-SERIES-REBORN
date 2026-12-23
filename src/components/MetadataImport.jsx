@@ -132,8 +132,10 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
               </div>
             </div>)}
             <div className="metadata-artwork-section">
-              <h3>Portada y carátulas</h3>
+              <h3>Portada, carátulas y fondo</h3>
               <p className="editor-hint">Las imágenes seleccionadas se optimizan y se guardan en ImgBB y en el álbum del título.</p>
+              {metadata.artwork?.fanartStatus === 'unconfigured' && <p className="editor-hint">Fanart.tv está pendiente de configurar en Netlify.</p>}
+              {images.some(option => option.image.credit.provider === 'Fanart.tv') && <p className="editor-hint">Las imágenes de Fanart.tv conservan los derechos de sus titulares. Comprueba que puedes utilizarlas antes de publicarlas.</p>}
               {metadata.artwork?.partial && <p className="editor-hint">Algunos proveedores de imágenes no están disponibles en este momento.</p>}
               {images.length ? <div className="metadata-artwork-grid">{images.map(option => <article className="metadata-artwork-card" key={option.key}>
                 <img src={option.image.preview} alt={option.label} loading="lazy" decoding="async"

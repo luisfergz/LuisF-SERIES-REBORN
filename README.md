@@ -46,7 +46,9 @@ La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. 
 
 En Agregar contenido o Editar contenido, pulsa Importar desde IMDb y pega el enlace de una serie o película. La función de Netlify comprueba los permisos del administrador y consulta el identificador en [Wikidata](https://www.wikidata.org/wiki/Wikidata:Data_access/en). Si hay un extracto de Wikipedia disponible, se incluye su atribución y licencia en la descripción. No se necesita configurar una clave de Wikimedia.
 
-Selecciona los campos que quieres importar desde la vista previa. La información técnica se añade a los datos que falten y las temporadas se preparan cuando todavía están vacías. Las carátulas de series disponibles en [TVmaze](https://www.tvmaze.com/api) y los carteles reutilizables de Wikimedia Commons se pueden importar al mismo tiempo. Las imágenes se optimizan a WebP, se alojan en ImgBB y se registran en el álbum con sus créditos. Los enlaces de descarga se completan en el editor.
+Selecciona los campos que quieres importar desde la vista previa. La información técnica se añade a los datos que falten y las temporadas se preparan cuando todavía están vacías. Las carátulas disponibles en [Fanart.tv](https://api.fanart.tv/), [TVmaze](https://www.tvmaze.com/api) y los carteles reutilizables de Wikimedia Commons se pueden importar al mismo tiempo. Las imágenes se optimizan a WebP, se alojan en ImgBB y se registran en el álbum con sus créditos. Los enlaces de descarga se completan en el editor.
+
+Para habilitar Fanart.tv, genera una [clave de proyecto](https://fanart.tv/get-an-api-key/) y configura `FANART_API_KEY` como variable privada de Netlify Functions. Vuelve a ejecutar `supabase/imported-artwork.sql` si el esquema ya estaba instalado. El importador consulta Fanart.tv por el identificador de IMDb para buscar portadas, fondos y temporadas, priorizando las imágenes en español cuando están disponibles. Las imágenes conservan los derechos de sus respectivos titulares según las [condiciones de Fanart.tv](https://fanart.tv/terms-and-conditions/).
 
 ### Carga de imágenes con ImgBB
 

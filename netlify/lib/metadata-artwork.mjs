@@ -32,6 +32,59 @@ async function tvmazeArtwork(imdbId, getJson, signal) {
   }
 }
 
+function fanartImage(items, title) {
+  if (!Array.isArray(items)) return null
+  const languageRank = lang => ({ es: 3, '00': 2, en: 1 })[lang] || 0
+  const sorted = [...items].sort((a, b) => languageRank(b.lang) - languageRank(a.lang) || Number(b.likes || 0) - Number(a.likes || 0))
+  for (const item of sorted) {
+    const url = artworkSourceUrl(String(item.url || '').replace(/^http:/i, 'https:'))
+    if (!url || !url.startsWith('https://assets.fanart.tv/fanart/')) continue
+    const image = candidate(url, url.replace('/fanart/', '/bigpreview/'), {
+      provider: 'Fanart.tv', sourceUrl: url, title,
+      author: item.copyright && item.copyright !== 'Unknown' ? item.copyright : '',
+      licenseName: 'Derechos de sus titulares', licenseUrl: '',
+    })
+    if (image) return image
+  }
+  return null
+}
+
+async function fanartArtwork(type, imdbId, signal) {
+  const empty = { poster: null, backdrop: null, seasons: [] }
+  const key = process.env.FANART_API_KEY?.trim()
+  if (!key) return { ...empty, status: 'unconfigured' }
+  const series = type === 'serie'
+  const url = new URL(`https://webservice.fanart.tv/v3.2/${series ? 'tv' : 'movies'}/${imdbId}`)
+  if (series) url.searchParams.set('source', 'imdb')
+  const response = await fetch(url, {
+    headers: { Accept: 'application/json', 'api-key': key },
+    redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
+  })
+  if (response.status === 404) return { ...empty, status: 'ready' }
+  if (!response.ok) throw new Error('Fanart.tv no está disponible.')
+  const data = await response.json()
+  if (!data?.name || (data.imdb_id && data.imdb_id !== imdbId)) return { ...empty, status: 'ready' }
+  const seasons = []
+  if (series && Array.isArray(data.seasonposter)) {
+    const bySeason = new Map()
+    for (const item of data.seasonposter) {
+      const number = Number(item.season)
+      if (!Number.isSafeInteger(number) || number < 1 || number > 100) continue
+      if (!bySeason.has(number)) bySeason.set(number, [])
+      bySeason.get(number).push(item)
+    }
+    for (const [number, images] of bySeason) {
+      const image = fanartImage(images, `${data.name} · Temporada ${number}`)
+      if (image) seasons.push({ number, image })
+    }
+  }
+  return {
+    poster: fanartImage(series ? data.tvposter : data.movieposter, data.name),
+    backdrop: fanartImage(series ? data.showbackground : data.moviebackground, `${data.name} · Fondo`),
+    seasons, status: 'ready',
+  }
+}
+
 function textFromHtml(value) {
   return String(value || '').replace(/<[^>]*>/g, ' ').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 }
@@ -78,12 +131,20 @@ async function commonsPoster(entity, getJson, signal) {
 }
 
 export async function lookupArtwork(entity, type, imdbId, getJson, signal) {
-  let artwork = { poster: null, seasons: [] }
-  let partial = false
-  if (type === 'serie') {
-    try { artwork = await tvmazeArtwork(imdbId, getJson, signal); partial = Boolean(artwork.partial) }
-    catch { partial = true }
+  const [fanartResult, tvmazeResult] = await Promise.allSettled([
+    fanartArtwork(type, imdbId, signal),
+    type === 'serie' ? tvmazeArtwork(imdbId, getJson, signal) : Promise.resolve({ poster: null, seasons: [] }),
+  ])
+  const fanart = fanartResult.status === 'fulfilled' ? fanartResult.value : { poster: null, backdrop: null, seasons: [], status: 'unavailable' }
+  const tvmaze = tvmazeResult.status === 'fulfilled' ? tvmazeResult.value : { poster: null, seasons: [], partial: true }
+  const seasonImages = new Map([...tvmaze.seasons, ...fanart.seasons].map(season => [season.number, season]))
+  const artwork = {
+    poster: fanart.poster || tvmaze.poster,
+    backdrop: fanart.backdrop,
+    seasons: [...seasonImages.values()].sort((a, b) => a.number - b.number),
+    fanartStatus: fanart.status,
   }
+  let partial = Boolean(tvmaze.partial || fanart.status === 'unavailable')
   if (!artwork.poster) {
     try { artwork.poster = await commonsPoster(entity, getJson, signal) }
     catch { partial = true }

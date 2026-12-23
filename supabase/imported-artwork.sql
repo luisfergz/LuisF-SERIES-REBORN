@@ -1,10 +1,16 @@
 begin;
 
 alter table public.catalog_artwork
-  add column if not exists origin_url text not null default ''
-    check (origin_url = '' or origin_url ~ '^https://(static\.tvmaze\.com/uploads/images/|upload\.wikimedia\.org/wikipedia/commons/)'),
+  add column if not exists origin_url text not null default '',
   add column if not exists credit jsonb not null default '{}'::jsonb
     check (jsonb_typeof(credit) = 'object');
+
+alter table public.catalog_artwork
+  drop constraint if exists catalog_artwork_origin_url_check;
+
+alter table public.catalog_artwork
+  add constraint catalog_artwork_origin_url_check
+    check (origin_url = '' or origin_url ~ '^https://(static\.tvmaze\.com/uploads/images/|upload\.wikimedia\.org/wikipedia/commons/|assets\.fanart\.tv/fanart/)');
 
 -- One association per external image within the same album.
 create unique index if not exists catalog_artwork_origin_key

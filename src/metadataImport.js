@@ -33,6 +33,7 @@ function seasonNumber(label) {
 function artworkCandidates(metadata) {
   const choices = []
   if (metadata.artwork?.poster) choices.push({ key: 'poster-image', label: 'Imagen de portada', kind: 'poster', number: 0, image: metadata.artwork.poster })
+  if (metadata.artwork?.backdrop) choices.push({ key: 'backdrop-image', label: 'Imagen de fondo', kind: 'backdrop', number: 0, image: metadata.artwork.backdrop })
   for (const season of metadata.artwork?.seasons || []) choices.push({
     key: `season-image-${season.number}`, label: `Carátula de temporada ${season.number}`,
     kind: 'season', number: season.number, image: season.image,
@@ -42,13 +43,13 @@ function artworkCandidates(metadata) {
 
 export function selectedArtwork(metadata, selected, type) {
   return artworkCandidates(metadata).filter(choice =>
-    selected.includes(choice.key) && (choice.kind === 'poster' || type === 'serie'))
+    selected.includes(choice.key) && (choice.kind !== 'season' || type === 'serie'))
 }
 
 export function artworkOptions(draft, metadata) {
   return artworkCandidates(metadata).map(choice => {
-    const current = choice.kind === 'poster' ? [draft.poster] :
-      draft.sources.flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster))
+    const current = choice.kind === 'season' ?
+      draft.sources.flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster)) : [draft[choice.kind]]
     const hasImage = current.some(url => url && url !== '/canal.jpg')
     return { ...choice, selected: !hasImage, unchanged: false, current: current.find(url => url && url !== '/canal.jpg') || '' }
   })
@@ -103,8 +104,8 @@ export function buildArtworkPatch(draft, uploaded) {
   const patch = {}
   const seasonImages = new Map()
   for (const choice of uploaded) {
-    if (choice.kind === 'poster') {
-      if (draft.poster !== choice.url) patch.poster = choice.url
+    if (choice.kind !== 'season') {
+      if (draft[choice.kind] !== choice.url) patch[choice.kind] = choice.url
     } else {
       seasonImages.set(choice.number, choice.url)
     }
