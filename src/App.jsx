@@ -101,6 +101,10 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   if (!item && !catalogReady) return <div className="empty-state">Cargando contenido...</div>
   if (!item) return <div className="content-wrap page-content empty-state"><h1>Título no encontrado</h1><Link to="/series" className="primary-button">Volver al catálogo</Link></div>
   const sources = item.sources || []
+  const noteContent = item.note?.trim() ? <>
+    <h3 className="mb-3 text-lg font-bold">Nota</h3>
+    <p className="text-slate-300 whitespace-pre-line">{item.note}</p>
+  </> : null
   return <div className="detail-page">
     <div className="detail-backdrop"><img src={artworkUrl(item.backdrop || item.poster)} alt="" decoding="async"/></div>
     <div className="content-wrap detail-content">
@@ -116,10 +120,12 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
         </div></div></div>
       <div className="detail-main"><div><h2>Temporadas y datos de la serie</h2>
         {!sources.length && <p className="detail-panel text-slate-400">Aún no se han añadido temporadas.</p>}
+        {!sources.length && noteContent && <section className="detail-panel">{noteContent}</section>}
         {sources.map((source,index)=>{
           const technical = source.technical || {}
           return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : 'Temporadas')}</h3></div>
             <SeasonCards source={source} seriesPoster={item.poster}/>
+            {index === 0 && noteContent && <section className="mt-6">{noteContent}</section>}
             {Object.keys(technical).length > 0 && <><h3 className="mt-6 mb-3 text-lg font-bold">Información técnica</h3><dl className="technical-grid">{Object.entries(technical).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
             {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
           </section>
