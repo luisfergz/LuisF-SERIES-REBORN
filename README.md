@@ -64,4 +64,4 @@ Las claves se obtienen del campo `key` del código iframe del proveedor. Los anu
 
 Importa este repositorio en Netlify y utiliza `npm run build` como comando de compilación y `dist` como directorio de publicación. `netlify.toml` incluye estos ajustes, la regla para acceder directamente a las rutas de React y las variables públicas de producción de Supabase y Adsterra aprobadas para `luisfseriesplus.netlify.app`. Para otro dominio, actualiza la configuración de autenticación y las zonas publicitarias correspondientes.
 
-Las imágenes migradas se encuentran en `public/posters`. Al añadir nuevos registros desde Supabase puedes usar imágenes públicas HTTPS o subirlas a un bucket público de Storage destinado a carátulas.
+Las 55 series del catálogo están asociadas a álbumes individuales de [ImgBB](https://luis-fernando-gu4.imgbb.com/albums). Sus carátulas, fondos e imágenes de temporadas se sirven desde ImgBB en formato WebP. Las copias locales optimizadas se conservan como archivos del proyecto.

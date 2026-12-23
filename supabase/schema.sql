@@ -9,12 +9,15 @@ create table if not exists public.catalog (
   summary text not null default '',
   poster text not null,
   backdrop text not null default '',
+  image_album text not null default '',
   sources jsonb not null default '[]'::jsonb check (jsonb_typeof(sources) = 'array'),
   featured boolean not null default false,
   position integer not null default 0,
   tagline text not null default '',
   note text not null default ''
 );
+
+alter table public.catalog add column if not exists image_album text not null default '';
 
 create table if not exists public.favorites (
   user_id uuid not null references auth.users(id) on delete cascade,
