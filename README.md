@@ -39,6 +39,7 @@ Configura estas variables en `.env` o en las variables de tu plataforma de aloja
 | Variable | Bloque |
 | --- | --- |
 | `VITE_ADSTERRA_HOST` | Dominio del script suministrado por Adsterra, sin `https://` |
+| `VITE_ADSTERRA_SITE` | Dominio del sitio aprobado para mostrar los anuncios |
 | `VITE_ADSTERRA_SCRIPT_PATH` | Ruta del script, con `{key}` en lugar de la clave (por ejemplo `/22/{key}`) |
 | `VITE_ADSTERRA_TOP_KEY` | Banner de portada 728×90 |
 | `VITE_ADSTERRA_CATALOG_KEY` | Banner de catálogo 468×60 |

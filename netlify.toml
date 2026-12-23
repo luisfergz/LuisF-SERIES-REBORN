@@ -11,6 +11,7 @@
   VITE_ADSTERRA_DETAIL_KEY = "5d21cbf03e3ae5b7a6b07435dc1b5384"
   VITE_ADSTERRA_MOBILE_KEY = "bba4a8be7975efba86d2fdb248e1db9d"
   VITE_ADSTERRA_HOST = "bancadeltempoidea.org"
+  VITE_ADSTERRA_SITE = "luisfseriesplus.netlify.app"
   VITE_ADSTERRA_SCRIPT_PATH = "/22/{key}"
 
 [[redirects]]

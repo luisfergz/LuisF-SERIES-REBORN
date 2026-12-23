@@ -10,9 +10,11 @@ const zones = {
 function Banner({ zone }) {
   const { key, width, height } = zones[zone]
   const host = import.meta.env.VITE_ADSTERRA_HOST?.trim()
+  const site = import.meta.env.VITE_ADSTERRA_SITE?.trim()
   const scriptPath = import.meta.env.VITE_ADSTERRA_SCRIPT_PATH?.trim() || '/{key}/invoke.js'
   const validPath = /^\/(?:[a-zA-Z0-9._-]+\/)*\{key\}(?:\/[a-zA-Z0-9._-]+)*$/.test(scriptPath)
-  const configured = /^[a-zA-Z0-9]{16,80}$/.test(key || '') && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(host || '') && validPath
+  const approvedSite = !site || window.location.hostname === site
+  const configured = /^[a-zA-Z0-9]{16,80}$/.test(key || '') && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(host || '') && validPath && approvedSite
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} })
   const document = configured ? `<!doctype html><html><body style="margin:0"><script>var atOptions=${options};</script><script data-cfasync="false" src="https://${host}${scriptPath.replace('{key}', key)}"></script></body></html>` : ''
 
