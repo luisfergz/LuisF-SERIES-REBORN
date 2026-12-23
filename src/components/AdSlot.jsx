@@ -16,7 +16,7 @@ function Banner({ zone }) {
   const approvedSite = !site || window.location.hostname === site
   const configured = /^[a-zA-Z0-9]{16,80}$/.test(key || '') && /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(host || '') && validPath && approvedSite
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} })
-  const document = configured ? `<!doctype html><html><body style="margin:0"><script>var atOptions=${options};</script><script data-cfasync="false" src="https://${host}${scriptPath.replace('{key}', key)}"></script></body></html>` : ''
+  const document = configured ? `<!doctype html><html><head><style>html,body{margin:0;overflow:hidden;background:transparent}iframe{display:block;border:0}</style></head><body><script>window.atOptions=${options};</script><script data-cfasync="false" src="https://${host}${scriptPath.replace('{key}', key)}"></script></body></html>` : ''
 
   return (
     <aside aria-label="Publicidad" className="ad-slot flex">
