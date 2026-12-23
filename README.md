@@ -1,4 +1,4 @@
-# LuisF-Series Reborn
+# LuisFSeries Plus
 
 Web de catálogo en español desarrollada con React, Tailwind CSS, Lucide, Vite y Supabase. Conserva la identidad oscura y roja de [LuisFSeries](https://luisfseries.netlify.app/) e incorpora las 55 entradas del [catálogo Wix](https://luisfergz4858.wixsite.com/luisf-series/series1), incluidas sus 56 fichas de origen, carátulas, sinopsis, temporadas y datos técnicos disponibles. Las fichas enlazan a las páginas originales para consultar los recursos correspondientes.
 
@@ -28,7 +28,19 @@ La colección incluida en `src/data/catalog.json` permite navegar, buscar, filtr
 4. Copia `.env.example` a `.env`, e introduce la URL del proyecto y su clave pública publishable/anon en `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 5. Reinicia Vite o vuelve a desplegar el sitio para aplicar las variables.
 
-El catálogo público se leerá desde Supabase. El servicio también gestiona el registro, inicio y recuperación de sesión, favoritos por cuenta y reportes de enlaces. Las políticas RLS protegen los favoritos de otros usuarios y permiten que un visitante autenticado envíe sus propios reportes. Administra contenidos y consulta reportes en el Table Editor de Supabase. La clave de servicio debe permanecer fuera del frontend.
+El catálogo público se leerá desde Supabase. El servicio también gestiona el registro, inicio y recuperación de sesión, favoritos por cuenta y reportes de enlaces. Las políticas RLS protegen los favoritos de otros usuarios y permiten que un visitante autenticado envíe sus propios reportes. Consulta los reportes en el Table Editor de Supabase. La clave de servicio debe permanecer fuera del frontend.
+
+## Administración del catálogo
+
+Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin`, las políticas de edición y el almacenamiento de carátulas. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
+
+```sql
+insert into public.catalog_admins (user_id)
+select id from auth.users where lower(email) = lower('correo-del-administrador@example.com')
+on conflict (user_id) do nothing;
+```
+
+La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. El administrador puede añadir y editar títulos, subir imágenes, agregar temporadas con enlaces y registrar datos técnicos desde la web. Los demás usuarios conservan sus cuentas y favoritos.
 
 ## Publicidad con Adsterra
 

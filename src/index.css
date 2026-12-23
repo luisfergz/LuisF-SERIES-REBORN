@@ -134,6 +134,37 @@ form label input, form label textarea, form label select { display: block; width
 .social-link { color: #cdd6e7; font-weight: 750; }
 .social-link svg { color: #ef4444; }
 .toast { position: fixed; right: 20px; bottom: 20px; max-width: 360px; background: #172233; color: #e7edf6; z-index: 70; border: 1px solid #465266; box-shadow: 0 12px 35px #0007; border-radius: 10px; padding: 15px; display: flex; gap: 16px; font-size: 13px; }
+.admin-nav-link { display: inline-flex; align-items: center; gap: 5px; }
+.icon-button { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 39px; height: 39px; border: 1px solid #354053; border-radius: 8px; color: #c7d1e1; background: #101827; }
+.icon-button:hover { color: #fff; border-color: #ef4444; background: #293449; }
+.header-signout { margin-left: -13px; }
+.admin-page { max-width: 1250px; }
+.admin-heading { display: flex; align-items: center; gap: 20px; justify-content: space-between; }
+.admin-heading .primary-button { flex-shrink: 0; }
+.admin-list { display: grid; gap: 6px; }
+.admin-row { display: flex; align-items: center; gap: 13px; border: 1px solid #2b374a; background: #101827; border-radius: 9px; padding: 11px; }
+.admin-row img { width: 48px; height: 64px; object-fit: cover; border-radius: 5px; background: #202d3d; flex-shrink: 0; }
+.admin-row h3 { font-size: 15px; font-weight: 700; }
+.admin-row p { color: #9ba7ba; font-size: 12px; margin-top: 4px; }
+.admin-row .secondary-button { padding: 10px 14px; min-height: 39px; }
+.admin-editor fieldset { min-width: 0; }
+.admin-editor h2 { font-weight: 800; font-size: 21px; letter-spacing: -.02em; }
+.admin-fields-row { display: flex; gap: 12px; align-items: start; }
+.admin-fields-row label { flex: 1; min-width: 0; }
+.admin-fields-row label input, .admin-fields-row label select { min-width: 0; }
+.admin-check { display: flex; align-items: center; gap: 9px; }
+.admin-check input { width: 17px; height: 17px; margin: 0; accent-color: #ef4444; }
+.admin-artwork-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.artwork-field { display: flex; gap: 15px; align-items: start; }
+.artwork-preview { width: 100px; aspect-ratio: 2/3; border: 1px dashed #465266; border-radius: 10px; background: #101827; display: grid; place-items: center; color: #8895a8; flex-shrink: 0; overflow: hidden; }
+.artwork-preview img { width: 100%; height: 100%; object-fit: cover; }
+.artwork-field input[type=file] { font-size: 12px; padding: 7px; }
+.admin-source { background: #101827; padding: 17px; border: 1px solid #354053; border-radius: 9px; margin-bottom: 14px; }
+.admin-save { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.admin-save .notice { width: 100%; }
+@media (max-width: 1100px) { .header-inner:has(.admin-nav-link) .desktop-nav { gap: 9px; } .header-inner:has(.admin-nav-link) .header-search { display: none; } }
+@media (max-width: 960px) { .header-inner:has(.admin-nav-link) .desktop-nav { display: none; } .header-inner:has(.admin-nav-link) .mobile-menu { display: grid; place-items: center; } .header:has(.admin-nav-link) .mobile-nav { display: flex; flex-direction: column; gap: 8px; padding: 12px 4% 16px; } .header:has(.admin-nav-link) .mobile-nav a { display: flex; gap: 12px; align-items: center; padding: 9px; } .admin-artwork-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .header-signout { display: none; } .admin-heading { align-items: flex-start; flex-direction: column; } .admin-row { gap: 8px; padding: 8px; } .admin-row img { width: 39px; height: 53px; } .admin-row .icon-button { display: none; } .admin-row .secondary-button { padding: 10px; } .admin-row .secondary-button span { display: none; } .admin-fields-row { flex-wrap: wrap; } .admin-fields-row label { flex-basis: 100%; } .admin-source { padding: 11px; } .artwork-preview { width: 76px; } }
 @media (max-width: 1050px) { .header-inner { gap: 14px; } .desktop-nav { gap: 13px; } .header-search { width: 135px; } .poster-grid { grid-template-columns: repeat(4,minmax(0,1fr)); } .detail-main { grid-template-columns: minmax(0,1fr); } .detail-main > div:last-child { width: min(100%, 360px); } }
 @media (max-width: 760px) { .header-inner { height: 62px; justify-content: space-between; } .desktop-nav, .header-search { display: none; } .account-button { margin-left: auto; } .logo { font-size: 20px; } .logo img { width: 33px; height: 33px; } .mobile-menu { display: grid; place-items: center; } .mobile-nav { display: flex; flex-direction: column; gap: 7px; padding: 12px 4% 16px; } .mobile-nav a { display: flex; align-items: center; gap: 12px; padding: 10px; color: #c2cbd9; border-radius: 8px; } .mobile-nav a.active { color: #f87171; background: #ef444414; } .hero { min-height: 530px; height: auto; align-items: end; } .hero-art { background-position: center top; } .hero-overlay { background: linear-gradient(0deg,#0d1421 4%,#0d1421dd 25%,#0d142180 62%,#0d142126 100%); } .hero-content { padding-top: 215px; padding-bottom: 65px; } .hero-description { font-size: 14px; line-height: 1.55; } .hero-controls { bottom: 15px; } .poster-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 19px 12px; } .section-heading h2 { font-size: 21px; } .section-heading p { font-size: 12px; } .content-section { margin: 26px 0 32px; } .page-content { padding-top: 30px; } .detail-header { grid-template-columns: 115px 1fr; gap: 20px; align-items: start; } .detail-header h1 { font-size: 30px; } .detail-synopsis { font-size: 13px; } .season-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } .help-grid { grid-template-columns: 1fr; } .footer-inner { flex-wrap: wrap; } .help-strip { flex-wrap: wrap; } .help-strip .secondary-button { margin-left: 0; } }
 @media (max-width: 420px) { .poster-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px 12px; } .hero h1 { font-size: 38px; } .hero-content { padding-top: 190px; } .catalog-toolbar { flex-wrap: wrap; gap: 10px; } .catalog-search { width: 100%; } .detail-header { display: flex; flex-direction: column; } .detail-poster { width: 130px; } .detail-header h1 { font-size: 32px; } .technical-grid { grid-template-columns: 1fr; } .detail-panel { padding: 15px; } .season-grid { grid-template-columns: 1fr; } .primary-button, .secondary-button { padding: 11px 13px; font-size: 13px; } }
