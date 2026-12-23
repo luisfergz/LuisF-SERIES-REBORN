@@ -302,8 +302,7 @@ function DiscardDialog({ onContinue, onDiscard }) {
     return () => { if (dialog.open) dialog.close() }
   }, [])
   return <dialog ref={ref} className="discard-dialog" role="alertdialog" aria-labelledby={headingId} aria-describedby={descriptionId}
-    onCancel={event => { event.preventDefault(); event.stopPropagation(); onContinue() }}
-    onClick={event => { if (event.target === ref.current) onContinue() }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onContinue() }}>
     <div className="discard-dialog-content">
       <div className="discard-dialog-heading">
         <span className="discard-icon"><TriangleAlert size={23}/></span>
@@ -328,8 +327,7 @@ function DeleteArtworkDialog({ usages, onCancel, onConfirm }) {
     return () => { if (dialog.open) dialog.close() }
   }, [])
   return <dialog ref={ref} className="discard-dialog" role="alertdialog" aria-labelledby={headingId} aria-describedby={descriptionId}
-    onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel() }}
-    onClick={event => { if (event.target === ref.current) onCancel() }}>
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel() }}>
     <div className="discard-dialog-content">
       <div className="discard-dialog-heading">
         <span className="discard-icon"><TriangleAlert size={23}/></span>
@@ -363,8 +361,7 @@ function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, u
     else setConfirmDiscard(true)
   }
   return <dialog ref={ref} className={`content-edit-dialog ${wide ? 'wide' : ''}`} aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); requestClose() }}
-    onClick={event => { if (event.target === ref.current) requestClose() }}>
+    onCancel={event => { event.preventDefault(); requestClose() }}>
     <form onSubmit={gallery ? event => event.preventDefault() : onSave} className="content-edit-form">
       <header className="content-edit-dialog-heading"><h2 id={titleId}>{gallery ? 'Álbum de imágenes' : `Cambiar ${fields[modal.field].label.toLowerCase()}`}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={requestClose} disabled={busy}><X size={20}/></button></header>
       <div className="content-edit-dialog-body">
