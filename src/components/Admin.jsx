@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCi
 import { supabase } from '../supabase'
 import { artworkTypes, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
-import { attachedArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
+import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
 import MarkdownContent from './MarkdownContent'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -56,14 +56,15 @@ export function AdminCatalog({ items, catalogReady }) {
 function UploadControl({ label, kind, uploads, onValue }) {
   const input = useRef(null)
   const enabled = Boolean(uploads.title.trim())
+  const multiple = kind === 'gallery'
   return <>
-    <input ref={input} type="file" accept={artworkTypes} className="hidden" aria-label={`Archivo de ${label}`} onChange={event => {
-      const file = event.target.files?.[0]
+    <input ref={input} type="file" accept={artworkTypes} multiple={multiple} className="hidden" aria-label={`${multiple ? 'Archivos' : 'Archivo'} de ${label}`} onChange={event => {
+      const files = Array.from(event.target.files || [])
       event.target.value = ''
-      if (file) uploads.upload(file, kind, onValue)
+      if (files.length) uploads.upload(files, kind, onValue)
     }}/>
-    <button type="button" className="editor-upload-button" disabled={!enabled} onClick={() => input.current?.click()}><Upload size={16}/> Subir imagen</button>
-    <p className="editor-hint">{enabled ? 'JPG, PNG, WebP o AVIF. Se optimiza automáticamente a WebP.' : 'Escribe primero el título para habilitar su álbum.'}</p>
+    <button type="button" className="editor-upload-button" disabled={!enabled} onClick={() => input.current?.click()}><Upload size={16}/> {multiple ? 'Subir imágenes' : 'Subir imagen'}</button>
+    <p className="editor-hint">{enabled ? `${multiple ? 'Selecciona uno o varios archivos. ' : ''}JPG, PNG, WebP o AVIF. Optimización automática a WebP.` : 'Escribe primero el título para habilitar su álbum.'}</p>
   </>
 }
 
@@ -116,14 +117,24 @@ function AlbumSummary({ images, loading }) {
 }
 
 function AlbumField({ uploads }) {
+  const [pendingRemoval, setPendingRemoval] = useState(null)
   return <div className="album-gallery">
     <div className="album-gallery-heading"><div><h3>{uploads.title || 'Nuevo contenido'}</h3><p>{uploads.albumLoading ? 'Cargando imágenes del álbum…' : `${uploads.images.length} ${uploads.images.length === 1 ? 'imagen' : 'imágenes'} en el álbum`}</p></div><div className="album-gallery-upload"><UploadControl label="álbum" kind="gallery" uploads={uploads}/></div></div>
     {uploads.albumError && <div className="editor-error"><p>No se pudieron cargar todas las imágenes del álbum.</p><button type="button" className="editor-upload-button" onClick={uploads.reload}>Reintentar</button></div>}
     {uploads.images.length ? <div className="album-gallery-grid">{uploads.images.map(image => <article key={image.url} className="album-gallery-item">
       <a href={image.viewer_url || imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir imagen: ${image.label}`}><AlbumImage image={image}/></a>
-      <div><span>{image.label}</span><a className="album-image-link" href={imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir enlace directo: ${image.label}`}><ExternalLink size={15}/></a></div>
+      <div><span title={image.label}>{image.label}</span><span className="album-item-actions">
+        <a className="album-image-link" href={imageUrl(image.url)} target="_blank" rel="noreferrer" aria-label={`Abrir enlace directo: ${image.label}`}><ExternalLink size={15}/></a>
+        <button type="button" className="album-image-delete" title="Eliminar del álbum" aria-label={`Eliminar del álbum: ${image.label}`} disabled={uploads.albumLoading} onClick={() => setPendingRemoval({ image, usages: uploads.usage(image.url) })}><Trash2 size={16}/></button>
+      </span></div>
       {uploads.records[image.url]?.albumSaved === false && uploads.existing && <AlbumUploadStatus record={uploads.records[image.url]} uploads={uploads}/>}
     </article>)}</div> : <p className="album-empty"><ImagePlus size={27}/> El álbum se llenará automáticamente con las imágenes del título.</p>}
+    {pendingRemoval && <DeleteArtworkDialog usages={pendingRemoval.usages}
+      onCancel={() => setPendingRemoval(null)}
+      onConfirm={() => {
+        uploads.remove(pendingRemoval.image.url, pendingRemoval.usages.length > 0)
+        setPendingRemoval(null)
+      }}/>}
   </div>
 }
 
@@ -307,6 +318,34 @@ function DiscardDialog({ onContinue, onDiscard }) {
   </dialog>
 }
 
+function DeleteArtworkDialog({ usages, onCancel, onConfirm }) {
+  const ref = useRef(null)
+  const headingId = useId()
+  const descriptionId = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [])
+  return <dialog ref={ref} className="discard-dialog" role="alertdialog" aria-labelledby={headingId} aria-describedby={descriptionId}
+    onCancel={event => { event.preventDefault(); event.stopPropagation(); onCancel() }}
+    onClick={event => { if (event.target === ref.current) onCancel() }}>
+    <div className="discard-dialog-content">
+      <div className="discard-dialog-heading">
+        <span className="discard-icon"><TriangleAlert size={23}/></span>
+        <div><h2 id={headingId}>Eliminar imagen</h2><p id={descriptionId}>
+          {usages.length > 0 ? `Esta imagen se utiliza en ${usages.join(', ')}. Si la eliminas, también se retirará de esos campos de la ficha. ` : 'La imagen se quitará del álbum de este título. '}El archivo permanecerá alojado en ImgBB.
+        </p></div>
+        <button type="button" className="editor-dialog-close" aria-label="Cerrar aviso" onClick={onCancel}><X size={19}/></button>
+      </div>
+      <div className="discard-dialog-actions">
+        <button type="button" className="editor-save" onClick={onCancel} autoFocus>Cancelar</button>
+        <button type="button" className="discard-button" onClick={onConfirm}><Trash2 size={16}/> Eliminar del álbum</button>
+      </div>
+    </div>
+  </dialog>
+}
+
 function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, unchanged, uploads }) {
   const ref = useRef(null)
   const titleId = useId()
@@ -402,13 +441,49 @@ function Editor({ item, position, onSaved }) {
 
   const uploads = {
     title: draft.title, records, images, existing: Boolean(itemId), albumError, albumLoading,
-    upload(file, kind, applyValue) {
-      return run('Optimizando y guardando imagen en el álbum…', async () => {
-        const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
-        const record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved }
-        setRecords(previous => ({ ...previous, [record.url]: record }))
-        applyValue?.(record.url)
-        await persistArtwork(record)
+    upload(files, kind, applyValue) {
+      return run('Preparando imágenes…', async () => {
+        const failures = []
+        for (const [index, file] of files.entries()) {
+          setActivity(files.length === 1 ? 'Optimizando y guardando imagen en el álbum…' : `Subiendo imagen ${index + 1} de ${files.length}…`)
+          try {
+            const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
+            const record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved }
+            setRecords(previous => ({ ...previous, [record.url]: record }))
+            applyValue?.(record.url)
+            await persistArtwork(record)
+          } catch (failure) {
+            if (files.length === 1) throw failure
+            failures.push(`${file.name} — ${failure.message || 'No se pudo subir.'}`)
+          }
+        }
+        if (failures.length) throw new Error(`Se completaron ${files.length - failures.length} de ${files.length} imágenes.\n${failures.join('\n')}`)
+      })
+    },
+    usage(url) {
+      return [...new Set(attachedArtwork(draft).filter(image => image.url === url).map(image => image.label))]
+    },
+    remove(url, removeReferences) {
+      return run('Eliminando imagen del álbum…', async () => {
+        if (itemId) {
+          const options = { removeReferences }
+          const legacySeasons = item.sources?.some(source => source.seasons?.some(season => typeof season === 'string' || season.poster == null))
+          if (legacySeasons && attachedArtwork(draft).some(image => image.url === url && image.kind === 'season')) {
+            options.expectedSources = item.sources
+            options.normalizedSources = item.sources.map(source => ({ ...source, seasons: seasonEntries(source) }))
+          }
+          const data = await removeCatalogArtwork(itemId, url, options)
+          setDraft(draftFrom(data, position))
+          onSaved(data)
+        } else {
+          setDraft(previous => detachArtwork(previous, url))
+        }
+        setStoredArtwork(previous => previous.filter(image => image.url !== url))
+        setRecords(previous => {
+          const next = { ...previous }
+          delete next[url]
+          return next
+        })
       })
     },
     retry(record) {

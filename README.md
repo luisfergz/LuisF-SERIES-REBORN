@@ -47,9 +47,10 @@ La pertenencia a esta tabla solo puede modificarse desde el backend autorizado. 
 En Netlify, configura `IMGBB_API_KEY` en Environment variables como un secreto disponible para Functions. Para desarrollo local con Netlify Dev, utiliza la misma variable en `.env`, excluido de Git. Nunca añadas el prefijo `VITE_` a esta clave. En otro proyecto de Supabase, configura también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como variables de ejecución de la función de Netlify.
 
 1. Cada título tiene su propio álbum en Multimedia → Ver álbum. Los álbumes existentes se rellenan a partir de las carátulas, fondos y temporadas del catálogo.
-2. Pulsa Subir imagen desde el álbum o desde la edición de carátulas, fondos o temporadas. La imagen se convierte a WebP antes de enviarla a la función de Netlify.
+2. Pulsa Subir imágenes desde el álbum para seleccionar uno o varios archivos a la vez. Cada archivo se convierte a WebP antes de enviarlo a la función de Netlify. En la edición de carátulas, fondos o temporadas puedes subir una imagen individual.
 3. La función comprueba los permisos en `catalog_admins`, aloja la imagen en ImgBB y registra su enlace en el álbum del título en Supabase. Las imágenes subidas durante la creación de un título se registran junto con su ficha al guardarla.
 4. Puedes reutilizar las imágenes del álbum para cualquier campo de multimedia del mismo título. Los enlaces originales a álbumes de ImgBB son opcionales y se mantienen como referencia histórica.
+5. Usa el botón de papelera para eliminar una imagen del álbum. Si está en uso en la ficha, se solicita confirmación para retirar también esas referencias. El archivo sigue alojado en ImgBB.
 
 ## Publicidad con Adsterra
 

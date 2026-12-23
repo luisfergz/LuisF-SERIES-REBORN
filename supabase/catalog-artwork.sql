@@ -13,7 +13,7 @@ create table if not exists public.catalog_artwork (
 
 alter table public.catalog_artwork enable row level security;
 revoke all on public.catalog_artwork from anon, authenticated;
-grant select, insert on public.catalog_artwork to authenticated;
+grant select, insert, delete on public.catalog_artwork to authenticated;
 grant update (viewer_url) on public.catalog_artwork to authenticated;
 
 drop policy if exists "Administrators read catalog artwork albums" on public.catalog_artwork;
@@ -55,6 +55,19 @@ $$;
 
 revoke all on function public.catalog_artwork_entries(text, text, jsonb) from public, anon;
 grant execute on function public.catalog_artwork_entries(text, text, jsonb) to authenticated;
+
+-- An image that is in use must first be detached from its current title. The
+-- removal RPC below does this atomically after explicit administrator approval.
+drop policy if exists "Administrators remove unused catalog artwork" on public.catalog_artwork;
+create policy "Administrators remove unused catalog artwork" on public.catalog_artwork
+  for delete to authenticated using (
+    exists (select 1 from public.catalog_admins where user_id = (select auth.uid()))
+    and not exists (
+      select 1 from public.catalog c
+      cross join lateral public.catalog_artwork_entries(c.poster, c.backdrop, c.sources) image
+      where c.id = catalog_artwork.catalog_id and image.url = catalog_artwork.url
+    )
+  );
 
 create or replace function public.sync_catalog_artwork()
 returns trigger
@@ -108,5 +121,69 @@ $$;
 
 revoke all on function public.create_catalog_with_artwork(jsonb, jsonb) from public, anon;
 grant execute on function public.create_catalog_with_artwork(jsonb, jsonb) to authenticated;
+
+create or replace function public.remove_catalog_artwork(p_catalog_id text, p_url text, p_remove_references boolean,
+  p_expected_sources jsonb default null, p_normalized_sources jsonb default null)
+returns public.catalog
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  target public.catalog;
+  in_use boolean;
+  next_sources jsonb;
+begin
+  if not exists (select 1 from public.catalog_admins where user_id = (select auth.uid())) then
+    raise exception 'Se requieren permisos de administrador.' using errcode = '42501';
+  end if;
+  if p_url is null or p_url = '' or p_url = '/canal.jpg' then
+    raise exception 'La imagen del álbum no es válida.';
+  end if;
+
+  select * into target from public.catalog where id = p_catalog_id for update;
+  if not found then raise exception 'El título no existe.'; end if;
+  if p_normalized_sources is not null and target.sources is distinct from p_expected_sources then
+    raise exception 'Las temporadas cambiaron durante la edición. Actualiza la ficha y vuelve a intentarlo.';
+  end if;
+
+  select exists (
+    select 1 from public.catalog_artwork_entries(target.poster, target.backdrop, coalesce(p_normalized_sources, target.sources)) image
+    where image.url = p_url
+  ) into in_use;
+  if in_use and not coalesce(p_remove_references, false) then
+    raise exception 'La imagen está en uso en la ficha. Confirma que deseas retirarla también de ahí.';
+  end if;
+
+  if in_use then
+    select coalesce(jsonb_agg(
+      case when jsonb_typeof(source.value->'seasons') = 'array' then
+        jsonb_set(source.value, '{seasons}', (
+          select coalesce(jsonb_agg(
+            case when season.value->>'poster' = p_url then
+              jsonb_set(season.value, '{poster}', '""'::jsonb)
+            else season.value end order by season.ordinality
+          ), '[]'::jsonb)
+          from jsonb_array_elements(source.value->'seasons') with ordinality as season(value, ordinality)
+        ), false)
+      else source.value end order by source.ordinality
+    ), '[]'::jsonb) into next_sources
+    from jsonb_array_elements(coalesce(p_normalized_sources, target.sources)) with ordinality as source(value, ordinality);
+
+    update public.catalog set
+      poster = case when poster = p_url then '/canal.jpg' else poster end,
+      backdrop = case when backdrop = p_url then '' else backdrop end,
+      sources = next_sources
+    where id = p_catalog_id returning * into target;
+  end if;
+
+  delete from public.catalog_artwork where catalog_id = p_catalog_id and url = p_url;
+  if exists (select 1 from public.catalog_artwork where catalog_id = p_catalog_id and url = p_url) then
+    raise exception 'No se pudo eliminar la imagen del álbum.';
+  end if;
+  return target;
+end;
+$$;
+
+revoke all on function public.remove_catalog_artwork(text, text, boolean, jsonb, jsonb) from public, anon;
+grant execute on function public.remove_catalog_artwork(text, text, boolean, jsonb, jsonb) to authenticated;
 
 commit;

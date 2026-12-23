@@ -268,6 +268,10 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .album-gallery-item > div > span { font-size: 12px; color: #e1dce8; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .album-image-link { flex-shrink: 0; color: #bb9bff; padding: 4px; border-radius: 5px; }
 .album-image-link:hover { background: #413454; }
+.album-gallery-item > div > .album-item-actions { display: flex; flex-shrink: 0; align-items: center; gap: 2px; overflow: visible; }
+.album-image-delete { display: inline-flex; align-items: center; justify-content: center; padding: 4px; color: #ff8d8e; border-radius: 5px; }
+.album-image-delete:hover { background: #472329; }
+.album-image-delete:disabled { opacity: .5; cursor: not-allowed; }
 .album-gallery-item .album-upload-status { display: block; margin: 6px; padding: 8px; }
 .album-gallery-item .album-upload-status .editor-upload-button { font-size: 11px; width: 100%; }
 .album-empty { padding: 33px 15px; border: 1px dashed #474152; border-radius: 11px; color: #b2adbe; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -281,7 +285,7 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .album-picker-item img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: contain; background: #19181d; }
 .album-picker-item span { display: block; padding: 4px 5px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .content-edit-dialog-footer { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 20px 20px; }
-.editor-error { color: #ffb2b2; background: #411f2a; border: 1px solid #643244; padding: 11px; border-radius: 8px; line-height: 1.5; font-size: 13px; margin-top: 12px; }
+.editor-error { color: #ffb2b2; background: #411f2a; border: 1px solid #643244; padding: 11px; border-radius: 8px; line-height: 1.5; font-size: 13px; margin-top: 12px; white-space: pre-line; overflow-wrap: anywhere; }
 .editor-progress { margin-top: 14px; font-size: 13px; color: #d3baff; display: flex; align-items: center; gap: 8px; }
 
 .discard-dialog { margin: auto; padding: 0; width: min(calc(100% - 32px), 450px); color: #f5f3f8; background: #17171b; border: 1px solid #302e36; border-radius: 16px; box-shadow: 0 18px 70px #0009; }

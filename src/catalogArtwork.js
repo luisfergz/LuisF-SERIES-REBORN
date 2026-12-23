@@ -49,3 +49,24 @@ export async function registerCatalogArtwork(catalogId, entry) {
   }, { onConflict: 'catalog_id,url', ignoreDuplicates: true })
   if (error) throw error
 }
+
+export function detachArtwork(draft, url) {
+  return {
+    ...draft,
+    poster: draft.poster === url ? '/canal.jpg' : draft.poster,
+    backdrop: draft.backdrop === url ? '' : draft.backdrop,
+    sources: draft.sources.map(source => ({
+      ...source,
+      seasons: source.seasons.map(season => season.poster === url ? { ...season, poster: '' } : season),
+    })),
+  }
+}
+
+export async function removeCatalogArtwork(catalogId, url, { removeReferences, expectedSources = null, normalizedSources = null }) {
+  const { data, error } = await supabase.rpc('remove_catalog_artwork', {
+    p_catalog_id: catalogId, p_url: url, p_remove_references: removeReferences,
+    p_expected_sources: expectedSources, p_normalized_sources: normalizedSources,
+  }).single()
+  if (error) throw error
+  return data
+}
