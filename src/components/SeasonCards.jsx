@@ -1,6 +1,7 @@
 import { Download, ExternalLink } from 'lucide-react'
 import { externalUrl } from './Admin'
 import { seasonGroups } from '../seasonEntries'
+import { artworkUrl } from '../artwork'
 
 function seasonLink(season, source) {
   const direct = externalUrl(season.url)
@@ -21,7 +22,7 @@ export default function SeasonCards({ source, seriesPoster }) {
     <div className="season-grid">{entries.map((season, index) => {
       const { href, direct } = seasonLink(season, source)
       return <article className="season-card" key={`${season.label}-${index}`}>
-        <img className="season-cover" src={season.poster || seriesPoster || '/canal.jpg'} alt={`Carátula de ${season.label}`} loading="lazy" onError={event => { if (!event.currentTarget.src.endsWith('/canal.jpg')) event.currentTarget.src = '/canal.jpg' }}/>
+        <img className="season-cover" src={artworkUrl(season.poster || seriesPoster)} alt={`Carátula de ${season.label}`} loading="lazy" decoding="async" onError={event => { if (!event.currentTarget.src.endsWith('/canal.jpg')) event.currentTarget.src = '/canal.jpg' }}/>
         <div className="season-shade"/>
         <h4 className="season-title">{season.label}</h4>
         <div className="season-actions">{href ? <a className="season-cta" href={href} target="_blank" rel="noreferrer" aria-label={`${direct ? 'Descargar' : 'Ver'} ${season.label}`}>{direct ? <Download size={15}/> : <ExternalLink size={15}/>} {direct ? 'Descargar' : 'Ver temporada'}</a> : <span className="season-cta unavailable">Sin enlace</span>}</div>
