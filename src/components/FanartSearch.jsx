@@ -113,7 +113,7 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
         </form>
         {loading && <p className="editor-progress" role="status"><LoaderCircle size={16} className="animate-spin"/> Consultando imágenes disponibles…</p>}
         {error && <p className="editor-error" role="alert">{error}</p>}
-        {matches?.length === 0 && <p className="editor-hint">No se encontraron títulos. Prueba con otro nombre o pega el enlace de IMDb.</p>}
+        {matches?.length === 0 && <p className="editor-hint">No se encontraron títulos.</p>}
         {matches?.length > 0 && (!result || matches.length > 1) && <div className="fanart-matches">
           <p>{result ? 'Otras coincidencias del título' : 'Elige el título que buscas'}</p>
           <div className="fanart-match-list">{matches.map(match => <button type="button" key={match.imdbId}
