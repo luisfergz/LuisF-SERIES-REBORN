@@ -16,17 +16,34 @@ function tvmazeImage(item, title, sourceUrl) {
   })
 }
 
-async function tvmazeArtwork(imdbId, getJson, signal) {
+export async function tvmazeArtwork(imdbId, getJson, signal, kind = 'all') {
   const show = await getJson('https://api.tvmaze.com/lookup/shows', { imdb: imdbId }, signal, true)
   if (!show || show.externals?.imdb !== imdbId || !Number.isSafeInteger(show.id)) return { poster: null, seasons: [] }
   const poster = tvmazeImage(show, show.name, show.url)
+  if (kind === 'poster' || kind === 'backdrop') {
+    const images = new Map()
+    if (kind === 'poster' && poster) images.set(poster.url, poster)
+    try {
+      const gallery = await getJson(`https://api.tvmaze.com/shows/${show.id}/images`, {}, signal)
+      const imageType = kind === 'backdrop' ? 'background' : 'poster'
+      for (const item of (Array.isArray(gallery) ? gallery : []).filter(entry => entry.type === imageType)) {
+        const image = tvmazeImage({ image: { original: item.resolutions?.original?.url, medium: item.resolutions?.medium?.url } },
+          kind === 'backdrop' ? `${show.name} · Fondo` : show.name, show.url)
+        if (image && !images.has(image.url)) images.set(image.url, image)
+      }
+    } catch {
+      return { title: show.name, poster: kind === 'poster' ? poster : null, backdrop: null, seasons: [], partial: true }
+    }
+    const [first, ...alternatives] = images.values()
+    return { title: show.name, [kind]: first ? { ...first, alternatives } : null, seasons: [] }
+  }
   let seasons
   try { seasons = await getJson(`https://api.tvmaze.com/shows/${show.id}/seasons`, {}, signal) }
-  catch { return { poster, seasons: [], partial: true } }
+  catch { return { title: show.name, poster, seasons: [], partial: true } }
   return {
-    poster,
+    title: show.name, poster,
     seasons: (Array.isArray(seasons) ? seasons : [])
-      .filter(season => Number.isSafeInteger(season.number) && season.number > 0 && season.number <= 100)
+      .filter(season => Number.isSafeInteger(season.number) && season.number >= (kind === 'season' ? 0 : 1) && season.number <= 100)
       .map(season => ({ number: season.number, image: tvmazeImage(season, `${show.name} · Temporada ${season.number}`, season.url || show.url) }))
       .filter(season => season.image).sort((a, b) => a.number - b.number),
   }
@@ -125,7 +142,7 @@ function commonsCandidate(page) {
   })
 }
 
-async function commonsPoster(entity, getJson, signal) {
+export async function commonsPoster(entity, getJson, signal) {
   const claimed = property => (entity.claims?.[property] || [])
     .filter(claim => claim.rank !== 'deprecated')
     .map(claim => claim.mainsnak?.datavalue?.value)

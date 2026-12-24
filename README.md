@@ -52,7 +52,7 @@ Para habilitar Fanart.tv, genera una [clave de proyecto](https://fanart.tv/get-a
 
 Cuando Fanart.tv devuelve varias imágenes para una portada, un fondo o una temporada, pulsa Elegir para abrir sus miniaturas y seleccionar la que deseas guardar. Puedes elegir de forma independiente para cada temporada antes de importar.
 
-En las ventanas Cambiar imagen de portada, Cambiar imagen de fondo y Cambiar temporadas y versiones, pulsa Buscar en Fanart.tv para buscar directamente por el título actual o por un enlace de IMDb. Elige la ficha correcta y la imagen deseada. En las carátulas de series puedes elegir la temporada, con su número preseleccionado cuando el nombre lo identifica. La imagen elegida se guarda en ImgBB y se incorpora al álbum. Guarda los cambios de la ventana de edición para aplicarla a la ficha.
+En las ventanas Cambiar imagen de portada, Cambiar imagen de fondo y Cambiar temporadas y versiones, pulsa Buscar en Fanart.tv para buscar directamente por el título actual o por un enlace de IMDb. Si Fanart.tv no tiene la imagen, el buscador utiliza TVmaze para series y los carteles reutilizables de Wikimedia Commons. Elige la ficha correcta y la imagen deseada. En las carátulas de series puedes elegir la temporada, con su número preseleccionado cuando el nombre lo identifica. La imagen elegida se guarda en ImgBB y se incorpora al álbum. Guarda los cambios de la ventana de edición para aplicarla a la ficha.
 
 Si Wikidata no puede completar la consulta y Fanart.tv encuentra una coincidencia, el editor permite importar el título y las imágenes disponibles. El resto de los datos puede completarse más tarde.
 

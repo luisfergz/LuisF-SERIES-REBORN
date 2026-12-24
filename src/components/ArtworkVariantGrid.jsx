@@ -10,7 +10,7 @@ export default function ArtworkVariantGrid({ images, label, kind, selectedUrl, o
   return <div className={`metadata-variant-grid ${kind === 'backdrop' ? 'landscape' : ''}`}>
     {images.map((image, index) => {
       const active = image.url === selectedUrl
-      const language = artworkLanguage(image.language)
+      const language = image.credit?.provider === 'Fanart.tv' ? artworkLanguage(image.language) : image.credit?.provider || artworkLanguage(image.language)
       return <button type="button" key={image.url} className={`metadata-variant-card ${active ? 'selected' : ''}`}
         aria-label={`Opción ${index + 1}, ${language}`} aria-pressed={active} onClick={() => onSelect(image.url)}>
         <img src={image.preview} alt={`Opción ${index + 1} de ${label.toLowerCase()}`} loading="lazy" decoding="async"

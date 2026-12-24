@@ -1,5 +1,5 @@
 import { parseImdbId } from '../../src/imdbId.js'
-import { lookupArtwork, lookupFanartMetadata } from './metadata-artwork.mjs'
+import { lookupArtwork, lookupFanartMetadata, fanartArtwork, tvmazeArtwork, commonsPoster } from './metadata-artwork.mjs'
 
 const userAgent = 'LuisFSeriesPlus/1.0 (https://luisfseriesplus.netlify.app/)'
 const wikidataApi = 'https://www.wikidata.org/w/api.php'
@@ -185,6 +185,41 @@ async function lookupEntity(imdbId, signal) {
   return { id, type, entity }
 }
 
+function entityTitle(entity) {
+  const titles = values(entity, 'P1476')
+  return (entity.labels?.es?.value || titles.find(value => value.language === 'es')?.text ||
+    entity.labels?.en?.value || titles.find(value => value.language === 'en')?.text ||
+    entity.sitelinks?.eswiki?.title || entity.sitelinks?.enwiki?.title || titles[0]?.text || '').trim().slice(0, 200)
+}
+
+export async function lookupFieldArtwork(type, imdbId, kind, signal) {
+  const field = kind === 'season' && type === 'pelicula' ? 'poster' : kind
+  const empty = { title: '', poster: null, backdrop: null, seasons: [] }
+  let partial = false
+  async function fallback(operation) {
+    try { return await operation() }
+    catch { partial = true; return empty }
+  }
+  const seasonLookup = field === 'season' ? fallback(() => tvmazeArtwork(imdbId, getJson, signal, field)) : null
+  const fanart = await fallback(() => fanartArtwork(type, imdbId, signal, field === 'season'))
+  const tvmaze = seasonLookup ? await seasonLookup : type === 'serie' && !fanart[field] ?
+    await fallback(() => tvmazeArtwork(imdbId, getJson, signal, field)) : empty
+  let title = fanart.title || tvmaze.title || ''
+  let image = fanart[field] || tvmaze[field] || null
+  if (!title || (field === 'poster' && !image)) {
+    try {
+      const match = await lookupEntity(imdbId, AbortSignal.any([signal, AbortSignal.timeout(6500)]))
+      if (match.type === type) {
+        title ||= entityTitle(match.entity)
+        if (field === 'poster' && !image) image = await commonsPoster(match.entity, getJson, signal)
+      }
+    } catch (error) { if (error.status !== 404) partial = true }
+  }
+  const seasons = new Map([...tvmaze.seasons, ...fanart.seasons].map(season => [season.number, season]))
+  return { title, image, seasons: [...seasons.values()].sort((a, b) => a.number - b.number),
+    partial: partial || Boolean(tvmaze.partial) || fanart.status === 'unconfigured' }
+}
+
 export async function lookupWikidataMetadata(input) {
   const imdbId = parseImdbId(input)
   if (!imdbId) throw new MetadataError('Pega un enlace de una película o serie de IMDb válido.', 400)
@@ -222,10 +257,7 @@ export async function lookupWikidataMetadata(input) {
   const wiki = wikiResult.status === 'fulfilled' ? wikiResult.value : null
   const artwork = artworkResult.status === 'fulfilled' ? artworkResult.value : { poster: null, seasons: [], partial: true }
   const shortDescription = localized(entity.descriptions)
-  const titles = values(entity, 'P1476')
-  const title = (entity.labels?.es?.value || titles.find(value => value.language === 'es')?.text ||
-    entity.labels?.en?.value || titles.find(value => value.language === 'en')?.text ||
-    entity.sitelinks?.eswiki?.title || entity.sitelinks?.enwiki?.title || titles[0]?.text || '').trim().slice(0, 200)
+  const title = entityTitle(entity)
   if (!title) throw new MetadataError('La ficha de Wikidata no tiene un título disponible.', 404)
 
   const seasonCount = type === 'serie' ? positiveInteger(entity, 'P2437') : 0

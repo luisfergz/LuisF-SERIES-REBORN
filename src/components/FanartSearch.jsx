@@ -13,7 +13,7 @@ async function fetchArtwork(query, type, kind, signal) {
     body: JSON.stringify({ query, type, kind }),
   })
   const result = await response.json().catch(() => null)
-  if (!response.ok || !result) throw new Error(result?.error || 'No se pudo consultar Fanart.tv.')
+  if (!response.ok || !result) throw new Error(result?.error || 'No se pudieron consultar las imágenes.')
   return result
 }
 
@@ -89,6 +89,7 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
   const seasons = result?.seasons
   const variants = seasons ? seasons.find(entry => String(entry.number) === season)?.images || [] : result?.images || []
   const selected = variants.find(image => image.url === selectedUrl) || variants[0]
+  const providers = [...new Set(variants.map(image => image.credit?.provider).filter(Boolean))]
 
   return createPortal(<dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={headingId} onCancel={event => {
     event.preventDefault()
@@ -130,11 +131,14 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
             {seasons.map(entry => <option key={entry.number} value={entry.number}>{seasonLabel(entry.number)}</option>)}
           </select></label>}
           {variants.length > 0 ? <>
-            <p className="metadata-variant-count">{variants.length} {variants.length === 1 ? 'imagen disponible' : 'imágenes disponibles'} en Fanart.tv</p>
+            <p className="metadata-variant-count">{variants.length} {variants.length === 1 ? 'imagen disponible' : 'imágenes disponibles'} en {providers.join(' y ')}</p>
             <ArtworkVariantGrid images={variants} label={label} kind={kind} selectedUrl={selected?.url} onSelect={setSelectedUrl}/>
             <p className="editor-hint">Las imágenes conservan los derechos de sus titulares. La elegida se optimizará y guardará en el álbum de este título.</p>
-          </> : <p className="editor-hint">{seasons && season === '' && seasons.length ? 'Selecciona una temporada para ver sus carátulas.' : 'Fanart.tv no tiene imágenes disponibles para esta selección.'}</p>}
+          </> : <p className="editor-hint">{seasons && season === '' && seasons.length ? 'Selecciona una temporada para ver sus carátulas.' : 'No se encontraron imágenes para esta selección.'}</p>}
+          {result.partial && <p className="editor-hint">Alguna fuente no respondió. Puedes volver a buscar más tarde.</p>}
         </div>}
+        {!loading && (error || matches?.length === 0 || (result && !variants.length && !(seasons && season === '' && seasons.length))) &&
+          <p className="editor-hint">Prueba con otro nombre o enlace de IMDb. También puedes volver al editor para subir una imagen o elegir una del álbum.</p>}
       </div>
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>
