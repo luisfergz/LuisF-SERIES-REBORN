@@ -251,6 +251,7 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .content-edit-dialog-body .artwork-field { align-items: flex-start; }
 .content-edit-dialog-body .editor-upload-button { margin-top: 12px; background: #3a2a59; border: 1px solid #654897; color: #e5d5ff; padding: 9px 11px; }
 .content-edit-dialog-body .editor-upload-button:hover { background: #4c3674; }
+.artwork-upload-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .editor-hint { margin-top: 9px; font-size: 12px; color: #a7a2b1; line-height: 1.55; }
 .metadata-import-bar { padding: 14px 19px; }
 .metadata-import-bar .editor-upload-button { background: #3a2a59; border: 1px solid #654897; color: #e5d5ff; padding: 9px 13px; }
@@ -296,6 +297,19 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .metadata-variant-grid.landscape img { aspect-ratio: 16/9; }
 .metadata-variant-card span { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 36px; width: 100%; padding: 8px; color: #e0dce7; font-size: 12px; }
 .metadata-variant-card.selected span { background: #3e2d5b; color: #e7d6ff; }
+.fanart-matches { margin-top: 17px; }
+.fanart-matches > p { font-size: 13px; color: #b9b3c3; margin-bottom: 8px; }
+.fanart-match-list { display: grid; gap: 6px; max-height: 205px; overflow: auto; padding: 2px; }
+.fanart-match { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; border: 1px solid #3b3844; background: #24232a; border-radius: 8px; }
+.fanart-match:hover, .fanart-match.selected { border-color: #9c7bd6; background: #332745; }
+.fanart-match strong { font-size: 13px; color: #f1edf8; }
+.fanart-match div > span { display: block; color: #b8b1c2; font-size: 12px; margin-top: 3px; }
+.fanart-match-id { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #c3a7fa; white-space: nowrap; }
+.fanart-artwork-result { margin-top: 19px; }
+.fanart-result-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.fanart-result-heading h3 { font-size: 16px; font-weight: 750; }
+.fanart-result-heading a { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #c7aaff; }
+.fanart-season-filter { margin-bottom: 14px; }
 .album-image-credit { padding: 0 10px 9px; color: #c4a6ff; font-size: 11px; }
 .album-upload-status { border-radius: 9px; background: #2b2635; border: 1px solid #51416d; color: #e5d7ff; padding: 12px; margin-top: 12px; font-size: 12px; line-height: 1.6; }
 .album-upload-status p { color: #c6bdcf; margin-top: 4px; }

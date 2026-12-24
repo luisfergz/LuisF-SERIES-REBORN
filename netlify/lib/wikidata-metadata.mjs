@@ -69,6 +69,60 @@ function releaseYear(entity, type) {
   return years.length ? String(Math.min(...years)) : ''
 }
 
+async function wikidataTitleMatches(title, type, signal) {
+  const searches = await Promise.allSettled(['es', 'en'].map(language => getJson(wikidataApi, {
+    action: 'wbsearchentities', search: title, language, uselang: language,
+    type: 'item', limit: '15', format: 'json',
+  }, signal)))
+  if (searches.every(result => result.status === 'rejected')) throw searches[0].reason
+  const found = new Map()
+  for (const result of searches) {
+    if (result.status !== 'fulfilled') continue
+    for (const entry of result.value.search || []) {
+      if (/^Q\d+$/.test(entry.id || '') && !found.has(entry.id)) found.set(entry.id, entry)
+    }
+  }
+  const ids = [...found.keys()]
+  if (!ids.length) return []
+  const response = await getJson(wikidataApi, {
+    action: 'wbgetentities', ids: ids.join('|'), props: 'labels|descriptions|claims',
+    languages: 'es|en', format: 'json',
+  }, signal)
+  return ids.flatMap(id => {
+    const entity = response.entities?.[id]
+    if (!entity) return []
+    const classes = entityIds(entity, 'P31')
+    if (classes.includes('Q7889')) return []
+    if (type === 'serie' && classes.includes('Q11424') && !classes.includes('Q5398426')) return []
+    if (type === 'pelicula' && classes.includes('Q5398426') && !classes.includes('Q11424')) return []
+    const name = localized(entity.labels) || found.get(id).label
+    if (!name) return []
+    return values(entity, 'P345').filter(value => /^tt\d{7,12}$/.test(value || '')).map(imdbId => ({
+      imdbId, title: name, originalTitle: entity.labels?.en?.value || '',
+      description: localized(entity.descriptions) || found.get(id).description || '', year: releaseYear(entity, type),
+    }))
+  })
+}
+
+export async function searchArtworkTitles(title, type, signal) {
+  const providers = [wikidataTitleMatches(title, type, signal)]
+  if (type === 'serie') providers.push(getJson('https://api.tvmaze.com/search/shows', { q: title }, signal).then(results =>
+    (Array.isArray(results) ? results : []).map(entry => ({ imdbId: entry.show?.externals?.imdb, title: entry.show?.name,
+      year: entry.show?.premiered?.slice(0, 4) || '', description: '', originalTitle: '',
+    })).filter(entry => entry.title && /^tt\d{7,12}$/.test(entry.imdbId || ''))))
+  const results = await Promise.allSettled(providers)
+  if (results.every(result => result.status === 'rejected')) throw results[0].reason
+  const matches = new Map()
+  for (const result of results) {
+    if (result.status !== 'fulfilled') continue
+    for (const entry of result.value) if (!matches.has(entry.imdbId)) matches.set(entry.imdbId, entry)
+  }
+  const normalizeTitle = value => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const query = normalizeTitle(title)
+  const exact = entry => [entry.title, entry.originalTitle].some(value => normalizeTitle(value) === query)
+  return [...matches.values()].sort((a, b) => Number(exact(b)) - Number(exact(a))).slice(0, 15)
+}
+
 function durationMinutes(entity) {
   const minutes = values(entity, 'P2047').map(value => {
     const unit = value?.unit?.split('/').pop()

@@ -51,7 +51,7 @@ function fanartImage(items, title) {
   return first ? { ...first, alternatives } : null
 }
 
-async function fanartArtwork(type, imdbId, signal) {
+export async function fanartArtwork(type, imdbId, signal, includeSpecials = false) {
   const empty = { poster: null, backdrop: null, seasons: [] }
   const key = process.env.FANART_API_KEY?.trim()
   if (!key) return { ...empty, status: 'unconfigured' }
@@ -70,8 +70,9 @@ async function fanartArtwork(type, imdbId, signal) {
   if (series && Array.isArray(data.seasonposter)) {
     const bySeason = new Map()
     for (const item of data.seasonposter) {
+      if (!/^\d+$/.test(String(item.season))) continue
       const number = Number(item.season)
-      if (!Number.isSafeInteger(number) || number < 1 || number > 100) continue
+      if (!Number.isSafeInteger(number) || number < (includeSpecials ? 0 : 1) || number > 100) continue
       if (!bySeason.has(number)) bySeason.set(number, [])
       bySeason.get(number).push(item)
     }

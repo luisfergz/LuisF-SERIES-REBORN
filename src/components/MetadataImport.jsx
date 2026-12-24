@@ -4,6 +4,7 @@ import { supabase } from '../supabase'
 import { parseImdbId } from '../imdbId'
 import { artworkOptions, metadataOptions } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
+import ArtworkVariantGrid from './ArtworkVariantGrid'
 
 async function fetchMetadata(url, signal) {
   const { data } = await supabase.auth.getSession()
@@ -17,12 +18,6 @@ async function fetchMetadata(url, signal) {
   const result = await response.json().catch(() => null)
   if (!response.ok || !result?.title) throw new Error(result?.error || 'No se pudo consultar la ficha en este momento.')
   return result
-}
-
-function artworkLanguage(language) {
-  if (!language || language === '00') return 'Sin idioma'
-  try { return new Intl.DisplayNames(['es'], { type: 'language' }).of(language) }
-  catch { return language }
 }
 
 function ArtworkVariantPicker({ option, onSelect, onClose }) {
@@ -48,17 +43,7 @@ function ArtworkVariantPicker({ option, onSelect, onClose }) {
       </header>
       <div className="content-edit-dialog-body">
         <p className="metadata-variant-count">{option.variants.length} imágenes disponibles en Fanart.tv</p>
-        <div className={`metadata-variant-grid ${option.kind === 'backdrop' ? 'landscape' : ''}`}>
-          {option.variants.map((image, index) => {
-            const active = image.url === selectedUrl
-            const language = artworkLanguage(image.language)
-            return <button type="button" key={image.url} className={`metadata-variant-card ${active ? 'selected' : ''}`}
-              aria-label={`Opción ${index + 1}, ${language}`} aria-pressed={active} onClick={() => setSelectedUrl(image.url)}>
-              <img src={image.preview} alt={`Opción ${index + 1} de ${option.label.toLowerCase()}`} loading="lazy" decoding="async"/>
-              <span>{language}{active && <Check size={16} aria-hidden="true"/>}</span>
-            </button>
-          })}
-        </div>
+        <ArtworkVariantGrid images={option.variants} label={option.label} kind={option.kind} selectedUrl={selectedUrl} onSelect={setSelectedUrl}/>
       </div>
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>

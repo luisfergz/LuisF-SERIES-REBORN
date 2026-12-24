@@ -9,6 +9,7 @@ import { seasonEntries } from '../seasonEntries'
 import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
 import MetadataImport from './MetadataImport'
+import FanartSearch from './FanartSearch'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const emptySource = () => ({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
 
@@ -55,7 +56,7 @@ export function AdminCatalog({ items, catalogReady }) {
   </div>
 }
 
-function UploadControl({ label, kind, uploads, onValue }) {
+function UploadControl({ label, kind, uploads, onValue, children }) {
   const input = useRef(null)
   const enabled = Boolean(uploads.title.trim())
   const multiple = kind === 'gallery'
@@ -65,7 +66,10 @@ function UploadControl({ label, kind, uploads, onValue }) {
       event.target.value = ''
       if (files.length) uploads.upload(files, kind, onValue)
     }}/>
-    <button type="button" className="editor-upload-button" disabled={!enabled} onClick={() => input.current?.click()}><Upload size={16}/> {multiple ? 'Subir imágenes' : 'Subir imagen'}</button>
+    <div className="artwork-upload-actions">
+      <button type="button" className="editor-upload-button" disabled={!enabled} onClick={() => input.current?.click()}><Upload size={16}/> {multiple ? 'Subir imágenes' : 'Subir imagen'}</button>
+      {children}
+    </div>
     <p className="editor-hint">{enabled ? `${multiple ? 'Selecciona uno o varios archivos. ' : ''}JPG, PNG, WebP o AVIF. Optimización automática a WebP.` : 'Escribe primero el título para habilitar su álbum.'}</p>
   </>
 }
@@ -96,7 +100,8 @@ function AlbumUploadStatus({ record, uploads }) {
   </div>
 }
 
-function ArtworkField({ label, value, kind = 'season', onValue, uploads }) {
+function ArtworkField({ label, value, kind = 'season', seasonName, onValue, uploads }) {
+  const [fanartOpen, setFanartOpen] = useState(false)
   const uploaded = uploads.records[value]
   return <div className="artwork-field">
     <div className={`artwork-preview ${kind === 'backdrop' ? 'wide' : ''}`}>
@@ -104,10 +109,16 @@ function ArtworkField({ label, value, kind = 'season', onValue, uploads }) {
     </div>
     <div className="flex-1 min-w-0">
       <label>{label}<input value={value} placeholder="https://i.ibb.co/..." onChange={e => onValue(e.target.value)} /></label>
-      <UploadControl label={label} kind={kind} uploads={uploads} onValue={onValue}/>
+      <UploadControl label={label} kind={kind} uploads={uploads} onValue={onValue}>
+        <button type="button" className="editor-upload-button" disabled={!uploads.title.trim()}
+          onClick={() => setFanartOpen(true)}><Search size={16}/> Buscar en Fanart.tv</button>
+      </UploadControl>
       <AlbumUploadStatus record={uploaded} uploads={uploads}/>
       <AlbumPicker images={uploads.images} current={value} onSelect={onValue} loading={uploads.albumLoading}/>
     </div>
+    {fanartOpen && <FanartSearch title={uploads.title} type={uploads.type} kind={kind} label={label} seasonName={seasonName}
+      currentOrigin={uploads.images.find(image => image.url === value)?.origin_url || ''} onClose={() => setFanartOpen(false)}
+      onSelect={image => { setFanartOpen(false); uploads.import(image, kind, onValue) }}/>}
   </div>
 }
 
@@ -143,7 +154,7 @@ function AlbumField({ uploads }) {
 
 function SeasonEditor({ seasons, onChange, uploads }) {
   const update = (index,key,value) => onChange(seasons.map((season,i)=>i===index ? {...season,[key]:value} : season))
-  return <div className="space-y-3">{seasons.map((season,index)=><article className="admin-season-edit" key={index}><div className="admin-fields-row"><label>Temporada o episodio<input value={season.label} onChange={e=>update(index,'label',e.target.value)}/></label><label>Grupo o versión (opcional)<input value={season.group} placeholder="Ej. Temporadas 1080p" onChange={e=>update(index,'group',e.target.value)}/></label><button className="icon-button self-end" type="button" aria-label={`Quitar temporada ${index+1}`} onClick={()=>onChange(seasons.filter((_,i)=>i!==index))}><Trash2 size={17}/></button></div><label className="mt-3">Enlace (opcional)<input value={season.url} placeholder="https://..." onChange={e=>update(index,'url',e.target.value)}/></label><div className="mt-3"><ArtworkField label="Carátula de temporada" value={season.poster} onValue={value=>update(index,'poster',value)} uploads={uploads}/></div></article>)}<button className="secondary-button" type="button" onClick={()=>onChange([...seasons,{label:'',url:'',group:'',poster:'',anchor:''}])}><Plus size={16}/> Añadir temporada</button></div>
+  return <div className="space-y-3">{seasons.map((season,index)=><article className="admin-season-edit" key={index}><div className="admin-fields-row"><label>Temporada o episodio<input value={season.label} onChange={e=>update(index,'label',e.target.value)}/></label><label>Grupo o versión (opcional)<input value={season.group} placeholder="Ej. Temporadas 1080p" onChange={e=>update(index,'group',e.target.value)}/></label><button className="icon-button self-end" type="button" aria-label={`Quitar temporada ${index+1}`} onClick={()=>onChange(seasons.filter((_,i)=>i!==index))}><Trash2 size={17}/></button></div><label className="mt-3">Enlace (opcional)<input value={season.url} placeholder="https://..." onChange={e=>update(index,'url',e.target.value)}/></label><div className="mt-3"><ArtworkField label="Carátula de temporada" seasonName={season.label} value={season.poster} onValue={value=>update(index,'poster',value)} uploads={uploads}/></div></article>)}<button className="secondary-button" type="button" onClick={()=>onChange([...seasons,{label:'',url:'',group:'',poster:'',anchor:''}])}><Plus size={16}/> Añadir temporada</button></div>
 }
 
 function EditableRows({ rows, fields, onChange, addLabel }) {
@@ -451,8 +462,38 @@ function Editor({ item, position, onSaved }) {
     }
   }
 
+  async function availableImports() {
+    const available = new Map(Object.values(records).filter(record => record.origin_url).map(record => [record.origin_url, record]))
+    if (itemId) {
+      const album = await readCatalogAlbum(itemId)
+      for (const entry of album) {
+        if (entry.origin_url) available.set(entry.origin_url, { ...entry, albumSaved: true })
+      }
+    }
+    return available
+  }
+
+  async function importIntoAlbum(image, kind, title, available) {
+    let record = available.get(image.url)
+    if (!record) {
+      const result = await importArtwork(image, { title, kind, catalogId: itemId || '' })
+      record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved,
+        origin_url: result.originUrl, credit: result.credit }
+      setRecords(previous => ({ ...previous, [record.url]: record }))
+    }
+    const registered = await persistArtwork(record)
+    available.set(image.url, registered)
+    return registered
+  }
+
   const uploads = {
-    title: draft.title, records, images, existing: Boolean(itemId), albumError, albumLoading,
+    title: draft.title, type: draft.type, records, images, existing: Boolean(itemId), albumError, albumLoading,
+    import(image, kind, applyValue) {
+      return run('Importando imagen de Fanart.tv…', async () => {
+        const record = await importIntoAlbum(image, kind, draft.title, await availableImports())
+        applyValue(record.url)
+      })
+    },
     upload(files, kind, applyValue) {
       return run('Preparando imágenes…', async () => {
         const failures = []
@@ -544,27 +585,13 @@ function Editor({ item, position, onSaved }) {
       const target = { ...current, ...changes }
       const choices = selectedArtwork(metadata, selected, target.type, imageSelections)
       if (choices.length) {
-        const available = new Map(Object.values(records).filter(record => record.origin_url).map(record => [record.origin_url, record]))
-        if (itemId) {
-          const album = await readCatalogAlbum(itemId)
-          for (const entry of album) {
-            if (entry.origin_url) available.set(entry.origin_url, { ...entry, albumSaved: true })
-          }
-        }
+        const available = await availableImports()
         const uploaded = []
         const failures = []
         for (const [index, choice] of choices.entries()) {
           setActivity(`Importando imagen ${index + 1} de ${choices.length}…`)
           try {
-            let record = available.get(choice.image.url)
-            if (!record) {
-              const result = await importArtwork(choice.image, { title: target.title || metadata.title, kind: choice.kind, catalogId: itemId || '' })
-              record = { url: result.url, viewer_url: result.viewerUrl, kind: choice.kind, albumSaved: result.albumSaved,
-                origin_url: result.originUrl, credit: result.credit }
-              setRecords(previous => ({ ...previous, [record.url]: record }))
-            }
-            const registered = await persistArtwork(record)
-            available.set(choice.image.url, registered)
+            const registered = await importIntoAlbum(choice.image, choice.kind, target.title || metadata.title, available)
             uploaded.push({ ...choice, url: registered.url })
           } catch (failure) {
             failures.push(`${choice.label} — ${failure.message || 'No se pudo importar.'}`)
