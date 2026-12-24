@@ -27,7 +27,7 @@ function preferredMatch(matches, query) {
   return exact.length === 1 ? exact[0] : null
 }
 
-function GoogleImageFallback({ href, onUpload, noResults }) {
+function GoogleImageFallback({ href, onUpload, onImportUrl, noResults }) {
   const fileInput = useRef(null)
 
   return <div className="google-image-fallback">
@@ -40,12 +40,12 @@ function GoogleImageFallback({ href, onUpload, noResults }) {
       }}/>
       <button type="button" className="editor-upload-button" onClick={() => fileInput.current?.click()}><Upload size={16}/> Subir imagen encontrada</button>
     </div>
-    <GoogleImagePaste onUpload={onUpload}/>
+    <GoogleImagePaste onUpload={onUpload} onImportUrl={onImportUrl}/>
     <p className="editor-hint">Utiliza imágenes que tengas permiso de usar. La imagen se optimizará y guardará en el álbum mediante ImgBB.</p>
   </div>
 }
 
-export default function FanartSearch({ title, type, kind, label, seasonName = '', currentOrigin = '', onSelect, onUpload, onClose }) {
+export default function FanartSearch({ title, type, kind, label, seasonName = '', currentOrigin = '', onSelect, onUpload, onImportUrl, onClose }) {
   const ref = useRef(null)
   const controller = useRef(null)
   const headingId = useId()
@@ -152,7 +152,7 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
           </> : <p className="editor-hint">{seasons && season === '' && seasons.length ? 'Selecciona una temporada para ver sus carátulas.' : 'No se encontraron imágenes para esta selección.'}</p>}
           {result.partial && <p className="editor-hint">Alguna fuente no respondió. Puedes volver a buscar más tarde.</p>}
         </div>}
-        {!loading && <GoogleImageFallback href={googleImageSearch(googleTitle, kind, type, seasonName, season)} onUpload={onUpload} noResults={noResults}/>}
+        {!loading && <GoogleImageFallback href={googleImageSearch(googleTitle, kind, type, seasonName, season)} onUpload={onUpload} onImportUrl={onImportUrl} noResults={noResults}/>}
       </div>
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>

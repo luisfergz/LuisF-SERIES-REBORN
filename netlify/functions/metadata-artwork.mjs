@@ -1,5 +1,6 @@
 import { authenticate, json } from '../lib/catalog-admin.mjs'
 import { artworkSourceUrl } from '../../src/importedArtwork.js'
+import { downloadDirectImage } from '../lib/direct-image.mjs'
 
 const maxBytes = 3 * 1024 * 1024
 const imageTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
@@ -53,8 +54,12 @@ export default async function handler(request) {
   try {
     const client = await authenticate(request)
     if (client instanceof Response) return client
-    if (Number(request.headers.get('content-length') || 0) > 8192) return json({ error: 'La solicitud es demasiado grande.' }, 413)
+    if (Number(request.headers.get('content-length') || 0) > 20000) return json({ error: 'La solicitud es demasiado grande.' }, 413)
     const body = await request.json().catch(() => null)
+    if (body?.direct === true) {
+      const image = await downloadDirectImage(body.url).catch(() => null)
+      return image || json({ error: 'No se pudo importar el enlace. Copia la dirección directa de una imagen JPG, PNG, WebP o AVIF de hasta 3 MB, o descarga el archivo y súbelo.' }, 422)
+    }
     const origin = artworkSourceUrl(body?.url)
     const preview = artworkSourceUrl(body?.preview)
     if (!origin) return json({ error: 'El origen de la imagen no es válido.' }, 400)

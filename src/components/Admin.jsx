@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
 import { supabase } from '../supabase'
-import { artworkTypes, importArtwork, uploadArtwork } from '../imgbb'
+import { artworkTypes, imageFileFromLink, importArtwork, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { seasonEntries } from '../seasonEntries'
@@ -116,14 +116,16 @@ function ArtworkField({ label, value, kind = 'season', seasonName, onValue, uplo
           onClick={() => setFanartOpen(true)}><Search size={16}/> Buscar en Fanart.tv</button>
         <GoogleImageLink href={!uploads.busy && uploads.title.trim() ? googleImageSearch(uploads.title, kind, uploads.type, seasonName) : ''} onClick={() => setGoogleOpen(true)}/>
       </UploadControl>
-      {googleOpen && !uploads.busy && <GoogleImagePaste onUpload={file => uploads.upload([file], kind, onValue)}/>}
+      {googleOpen && <GoogleImagePaste disabled={uploads.busy} onUpload={file => uploads.upload([file], kind, onValue)}
+        onImportUrl={url => uploads.uploadLink(url, kind, onValue)}/>}
       <AlbumUploadStatus record={uploaded} uploads={uploads}/>
       <AlbumPicker images={uploads.images} current={value} onSelect={onValue} loading={uploads.albumLoading}/>
     </div>
     {fanartOpen && <FanartSearch title={uploads.title} type={uploads.type} kind={kind} label={label} seasonName={seasonName}
       currentOrigin={uploads.images.find(image => image.url === value)?.origin_url || ''} onClose={() => setFanartOpen(false)}
       onSelect={image => { setFanartOpen(false); uploads.import(image, kind, onValue) }}
-      onUpload={file => { setFanartOpen(false); uploads.upload([file], kind, onValue) }}/>}
+      onUpload={file => { setFanartOpen(false); uploads.upload([file], kind, onValue) }}
+      onImportUrl={url => { setFanartOpen(false); setGoogleOpen(true); uploads.uploadLink(url, kind, onValue) }}/>}
   </div>
 }
 
@@ -491,6 +493,14 @@ function Editor({ item, position, onSaved }) {
     return registered
   }
 
+  async function saveArtworkFile(file, kind, applyValue) {
+    const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
+    const record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved }
+    setRecords(previous => ({ ...previous, [record.url]: record }))
+    applyValue?.(record.url)
+    await persistArtwork(record)
+  }
+
   const uploads = {
     title: draft.title, type: draft.type, busy, records, images, existing: Boolean(itemId), albumError, albumLoading,
     import(image, kind, applyValue) {
@@ -499,17 +509,20 @@ function Editor({ item, position, onSaved }) {
         applyValue(record.url)
       })
     },
+    uploadLink(url, kind, applyValue) {
+      return run('Obteniendo imagen del enlace…', async () => {
+        const file = await imageFileFromLink(url)
+        setActivity('Optimizando y guardando imagen en el álbum…')
+        await saveArtworkFile(file, kind, applyValue)
+      })
+    },
     upload(files, kind, applyValue) {
       return run('Preparando imágenes…', async () => {
         const failures = []
         for (const [index, file] of files.entries()) {
           setActivity(files.length === 1 ? 'Optimizando y guardando imagen en el álbum…' : `Subiendo imagen ${index + 1} de ${files.length}…`)
           try {
-            const result = await uploadArtwork(file, { title: draft.title, kind, catalogId: itemId || '' })
-            const record = { url: result.url, viewer_url: result.viewerUrl, kind, albumSaved: result.albumSaved }
-            setRecords(previous => ({ ...previous, [record.url]: record }))
-            applyValue?.(record.url)
-            await persistArtwork(record)
+            await saveArtworkFile(file, kind, applyValue)
           } catch (failure) {
             if (files.length === 1) throw failure
             failures.push(`${file.name} — ${failure.message || 'No se pudo subir.'}`)

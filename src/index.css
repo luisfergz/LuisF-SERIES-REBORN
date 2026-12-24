@@ -312,8 +312,11 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .fanart-season-filter { margin-bottom: 14px; }
 .google-image-fallback { margin-top: 17px; padding: 12px; border: 1px solid #4a3c63; border-radius: 10px; background: #24202c; }
 .google-image-fallback > .editor-hint:first-child { margin-top: 0; }
-.google-image-paste { display: flex; align-items: center; gap: 9px; border: 1px dashed #766092; border-radius: 8px; padding: 13px; margin-top: 12px; color: #d4c6e7; font-size: 13px; cursor: text; }
-.google-image-paste:focus-visible { outline: 2px solid #b38bff; outline-offset: 2px; }
+.google-image-paste { border: 1px dashed #766092; border-radius: 8px; padding: 12px; margin-top: 12px; color: #d4c6e7; font-size: 13px; }
+.content-edit-dialog-body .google-image-paste-label { display: flex; align-items: center; gap: 8px; }
+.google-image-url-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.content-edit-dialog-body .google-image-url-row input { flex: 1 1 180px; min-width: 0; width: auto; margin: 0; }
+.content-edit-dialog-body .google-image-url-row .editor-upload-button { margin: 0; flex-shrink: 0; min-height: 42px; }
 .album-image-credit { padding: 0 10px 9px; color: #c4a6ff; font-size: 11px; }
 .album-upload-status { border-radius: 9px; background: #2b2635; border: 1px solid #51416d; color: #e5d7ff; padding: 12px; margin-top: 12px; font-size: 12px; line-height: 1.6; }
 .album-upload-status p { color: #c6bdcf; margin-top: 4px; }

@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { artworkSourceUrl, importedCredit } from './importedArtwork'
+import { directImageUrl } from './imageLink'
 
 export const artworkTypes = 'image/jpeg,image/png,image/webp,image/avif'
 const maxUploadBytes = 2 * 1024 * 1024
@@ -70,4 +71,29 @@ export async function importArtwork(candidate, options) {
   }
   const blob = await response.blob()
   return uploadArtwork(new File([blob], 'importada', { type: blob.type }), { ...options, originUrl, credit })
+}
+
+export async function imageFileFromLink(value) {
+  const link = value.trim()
+  if (/^data:image\/(?:jpeg|png|webp|avif);base64,/i.test(link)) {
+    if (link.length > 20 * 1024 * 1024 * 4 / 3 + 100) throw new Error('Selecciona una imagen de hasta 20 MB.')
+    const blob = await (await fetch(link)).blob()
+    return new File([blob], 'imagen-copiada', { type: blob.type })
+  }
+  const url = directImageUrl(link)
+  if (!url) throw new Error('Pega la dirección directa de la imagen, por ejemplo https://sitio.com/imagen.jpg.')
+  const { data } = await supabase.auth.getSession()
+  if (!data.session) throw new Error('Inicia sesión para importar imágenes.')
+  const response = await fetch('/.netlify/functions/metadata-artwork', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, direct: true }),
+    signal: AbortSignal.timeout(22000),
+  })
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}))
+    throw new Error(result.error || 'No se pudo obtener la imagen. Prueba con otro enlace.')
+  }
+  const blob = await response.blob()
+  return new File([blob], 'imagen-enlazada', { type: blob.type })
 }
