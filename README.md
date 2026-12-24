@@ -54,7 +54,7 @@ Cuando Fanart.tv devuelve varias imágenes para una portada, un fondo o una temp
 
 En las ventanas Cambiar imagen de portada, Cambiar imagen de fondo y Cambiar temporadas y versiones, pulsa Buscar en Fanart.tv para buscar directamente por el título actual o por un enlace de IMDb. Si Fanart.tv no tiene la imagen, el buscador utiliza TVmaze para series y los carteles reutilizables de Wikimedia Commons. Elige la ficha correcta y la imagen deseada. En las carátulas de series puedes elegir la temporada, con su número preseleccionado cuando el nombre lo identifica. La imagen elegida se guarda en ImgBB y se incorpora al álbum. Guarda los cambios de la ventana de edición para aplicarla a la ficha.
 
-Cuando las fuentes no ofrecen imágenes, el botón Buscar en Google Imágenes abre una búsqueda preparada para la portada, el fondo o la temporada. Puedes subir el archivo encontrado o pegar la imagen copiada en el buscador del editor. Se optimiza a WebP y se incorpora al álbum mediante ImgBB.
+El botón Buscar en Google Imágenes está disponible directamente en las ventanas de portada, fondo y carátula de temporada. Abre una búsqueda preparada para ese campo, incluso cuando las otras fuentes ofrecen imágenes. Puedes subir el archivo encontrado o pegar la imagen copiada en el editor. Se optimiza a WebP y se incorpora al álbum mediante ImgBB.
 
 Si Wikidata no puede completar la consulta y Fanart.tv encuentra una coincidencia, el editor permite importar el título y las imágenes disponibles. El resto de los datos puede completarse más tarde.
 

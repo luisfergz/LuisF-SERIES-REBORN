@@ -10,6 +10,7 @@ import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metad
 import MarkdownContent from './MarkdownContent'
 import MetadataImport from './MetadataImport'
 import FanartSearch from './FanartSearch'
+import { GoogleImageLink, GoogleImagePaste, googleImageSearch } from './GoogleImageControls'
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const emptySource = () => ({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
 
@@ -102,6 +103,7 @@ function AlbumUploadStatus({ record, uploads }) {
 
 function ArtworkField({ label, value, kind = 'season', seasonName, onValue, uploads }) {
   const [fanartOpen, setFanartOpen] = useState(false)
+  const [googleOpen, setGoogleOpen] = useState(false)
   const uploaded = uploads.records[value]
   return <div className="artwork-field">
     <div className={`artwork-preview ${kind === 'backdrop' ? 'wide' : ''}`}>
@@ -112,7 +114,9 @@ function ArtworkField({ label, value, kind = 'season', seasonName, onValue, uplo
       <UploadControl label={label} kind={kind} uploads={uploads} onValue={onValue}>
         <button type="button" className="editor-upload-button" disabled={!uploads.title.trim()}
           onClick={() => setFanartOpen(true)}><Search size={16}/> Buscar en Fanart.tv</button>
+        <GoogleImageLink href={!uploads.busy && uploads.title.trim() ? googleImageSearch(uploads.title, kind, uploads.type, seasonName) : ''} onClick={() => setGoogleOpen(true)}/>
       </UploadControl>
+      {googleOpen && !uploads.busy && <GoogleImagePaste onUpload={file => uploads.upload([file], kind, onValue)}/>}
       <AlbumUploadStatus record={uploaded} uploads={uploads}/>
       <AlbumPicker images={uploads.images} current={value} onSelect={onValue} loading={uploads.albumLoading}/>
     </div>
@@ -488,7 +492,7 @@ function Editor({ item, position, onSaved }) {
   }
 
   const uploads = {
-    title: draft.title, type: draft.type, records, images, existing: Boolean(itemId), albumError, albumLoading,
+    title: draft.title, type: draft.type, busy, records, images, existing: Boolean(itemId), albumError, albumLoading,
     import(image, kind, applyValue) {
       return run('Importando imagen de Fanart.tv…', async () => {
         const record = await importIntoAlbum(image, kind, draft.title, await availableImports())

@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ClipboardPaste, ExternalLink, LoaderCircle, Search, Upload, X } from 'lucide-react'
+import { Check, ExternalLink, LoaderCircle, Search, Upload, X } from 'lucide-react'
 import { supabase } from '../supabase'
 import { parseImdbId } from '../imdbId'
 import { artworkTypes } from '../imgbb'
 import ArtworkVariantGrid from './ArtworkVariantGrid'
+import { GoogleImageLink, GoogleImagePaste, googleImageSearch, requestedSeason, seasonLabel } from './GoogleImageControls'
 
 async function fetchArtwork(query, type, kind, signal) {
   const { data } = await supabase.auth.getSession()
@@ -26,48 +27,20 @@ function preferredMatch(matches, query) {
   return exact.length === 1 ? exact[0] : null
 }
 
-function requestedSeason(label) {
-  if (/^especiales?\b/i.test(label.trim())) return '0'
-  const match = /^(?:temporada|season)\s+0*(\d+)(?:\s*\([^)]*\))?$/i.exec(label.trim())
-  return match ? String(Number(match[1])) : ''
-}
-
-const seasonLabel = number => Number(number) === 0 ? 'Especiales (temporada 0)' : `Temporada ${number}`
-
-function googleImageSearch(title, kind, type, season, seasonName) {
-  const detail = kind === 'backdrop' ? 'wallpaper fondo' : kind === 'season' && type === 'serie' ?
-    `${season === '' ? seasonName || 'temporada' : seasonLabel(season)} carátula DVD` : 'portada poster'
-  const url = new URL('https://www.google.com/search')
-  url.searchParams.set('tbm', 'isch')
-  url.searchParams.set('q', `${title.trim()} ${detail}`)
-  return url.href
-}
-
-function GoogleImageFallback({ href, onUpload }) {
+function GoogleImageFallback({ href, onUpload, noResults }) {
   const fileInput = useRef(null)
-  const [pasteError, setPasteError] = useState('')
-
-  function pasteImage(event) {
-    event.preventDefault()
-    const file = Array.from(event.clipboardData.files).find(entry => artworkTypes.split(',').includes(entry.type))
-    if (file) onUpload(file)
-    else setPasteError('Copia el archivo de imagen o selecciónalo con Subir imagen encontrada.')
-  }
 
   return <div className="google-image-fallback">
-    <p className="editor-hint">Prueba con otro nombre o enlace de IMDb. También puedes buscar una imagen en Google o elegirla del álbum.</p>
+    <p className="editor-hint">{noResults ? 'Prueba con otro nombre o enlace de IMDb. También puedes buscar una imagen en Google o elegirla del álbum.' : 'También puedes buscar otras imágenes en Google.'}</p>
     <div className="artwork-upload-actions">
-      <a className="editor-upload-button" href={href} target="_blank" rel="noopener noreferrer"><Search size={16}/> Buscar en Google Imágenes <ExternalLink size={13}/></a>
+      <GoogleImageLink href={href}/>
       <input ref={fileInput} type="file" accept={artworkTypes} className="hidden" aria-label="Archivo de imagen encontrada" onChange={event => {
         const file = event.target.files?.[0]
         if (file) onUpload(file)
       }}/>
       <button type="button" className="editor-upload-button" onClick={() => fileInput.current?.click()}><Upload size={16}/> Subir imagen encontrada</button>
     </div>
-    <div className="google-image-paste" tabIndex={0} role="group" aria-label="Pegar imagen copiada" onPaste={pasteImage}>
-      <ClipboardPaste size={18}/><span>Copia la imagen, haz clic aquí y presiona Ctrl + V.</span>
-    </div>
-    {pasteError && <p className="editor-error" role="alert">{pasteError}</p>}
+    <GoogleImagePaste onUpload={onUpload}/>
     <p className="editor-hint">Utiliza imágenes que tengas permiso de usar. La imagen se optimizará y guardará en el álbum mediante ImgBB.</p>
   </div>
 }
@@ -179,7 +152,7 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
           </> : <p className="editor-hint">{seasons && season === '' && seasons.length ? 'Selecciona una temporada para ver sus carátulas.' : 'No se encontraron imágenes para esta selección.'}</p>}
           {result.partial && <p className="editor-hint">Alguna fuente no respondió. Puedes volver a buscar más tarde.</p>}
         </div>}
-        {noResults && <GoogleImageFallback href={googleImageSearch(googleTitle, kind, type, season, seasonName)} onUpload={onUpload}/>}
+        {!loading && <GoogleImageFallback href={googleImageSearch(googleTitle, kind, type, seasonName, season)} onUpload={onUpload} noResults={noResults}/>}
       </div>
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>
