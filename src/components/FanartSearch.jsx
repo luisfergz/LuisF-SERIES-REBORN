@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ExternalLink, LoaderCircle, Search, X } from 'lucide-react'
+import { Check, ClipboardPaste, ExternalLink, LoaderCircle, Search, Upload, X } from 'lucide-react'
 import { supabase } from '../supabase'
+import { parseImdbId } from '../imdbId'
+import { artworkTypes } from '../imgbb'
 import ArtworkVariantGrid from './ArtworkVariantGrid'
 
 async function fetchArtwork(query, type, kind, signal) {
@@ -32,7 +34,45 @@ function requestedSeason(label) {
 
 const seasonLabel = number => Number(number) === 0 ? 'Especiales (temporada 0)' : `Temporada ${number}`
 
-export default function FanartSearch({ title, type, kind, label, seasonName = '', currentOrigin = '', onSelect, onClose }) {
+function googleImageSearch(title, kind, type, season, seasonName) {
+  const detail = kind === 'backdrop' ? 'wallpaper fondo' : kind === 'season' && type === 'serie' ?
+    `${season === '' ? seasonName || 'temporada' : seasonLabel(season)} carátula DVD` : 'portada poster'
+  const url = new URL('https://www.google.com/search')
+  url.searchParams.set('tbm', 'isch')
+  url.searchParams.set('q', `${title.trim()} ${detail}`)
+  return url.href
+}
+
+function GoogleImageFallback({ href, onUpload }) {
+  const fileInput = useRef(null)
+  const [pasteError, setPasteError] = useState('')
+
+  function pasteImage(event) {
+    event.preventDefault()
+    const file = Array.from(event.clipboardData.files).find(entry => artworkTypes.split(',').includes(entry.type))
+    if (file) onUpload(file)
+    else setPasteError('Copia el archivo de imagen o selecciónalo con Subir imagen encontrada.')
+  }
+
+  return <div className="google-image-fallback">
+    <p className="editor-hint">Prueba con otro nombre o enlace de IMDb. También puedes buscar una imagen en Google o elegirla del álbum.</p>
+    <div className="artwork-upload-actions">
+      <a className="editor-upload-button" href={href} target="_blank" rel="noopener noreferrer"><Search size={16}/> Buscar en Google Imágenes <ExternalLink size={13}/></a>
+      <input ref={fileInput} type="file" accept={artworkTypes} className="hidden" aria-label="Archivo de imagen encontrada" onChange={event => {
+        const file = event.target.files?.[0]
+        if (file) onUpload(file)
+      }}/>
+      <button type="button" className="editor-upload-button" onClick={() => fileInput.current?.click()}><Upload size={16}/> Subir imagen encontrada</button>
+    </div>
+    <div className="google-image-paste" tabIndex={0} role="group" aria-label="Pegar imagen copiada" onPaste={pasteImage}>
+      <ClipboardPaste size={18}/><span>Copia la imagen, haz clic aquí y presiona Ctrl + V.</span>
+    </div>
+    {pasteError && <p className="editor-error" role="alert">{pasteError}</p>}
+    <p className="editor-hint">Utiliza imágenes que tengas permiso de usar. La imagen se optimizará y guardará en el álbum mediante ImgBB.</p>
+  </div>
+}
+
+export default function FanartSearch({ title, type, kind, label, seasonName = '', currentOrigin = '', onSelect, onUpload, onClose }) {
   const ref = useRef(null)
   const controller = useRef(null)
   const headingId = useId()
@@ -90,6 +130,8 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
   const variants = seasons ? seasons.find(entry => String(entry.number) === season)?.images || [] : result?.images || []
   const selected = variants.find(image => image.url === selectedUrl) || variants[0]
   const providers = [...new Set(variants.map(image => image.credit?.provider).filter(Boolean))]
+  const noResults = !loading && (error || matches?.length === 0 || (result && !variants.length && !(seasons && season === '' && seasons.length)))
+  const googleTitle = result?.title || (parseImdbId(query) || /https?:\/\/|imdb\.com\//i.test(query) ? title : query.trim() || title)
 
   return createPortal(<dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={headingId} onCancel={event => {
     event.preventDefault()
@@ -137,8 +179,7 @@ export default function FanartSearch({ title, type, kind, label, seasonName = ''
           </> : <p className="editor-hint">{seasons && season === '' && seasons.length ? 'Selecciona una temporada para ver sus carátulas.' : 'No se encontraron imágenes para esta selección.'}</p>}
           {result.partial && <p className="editor-hint">Alguna fuente no respondió. Puedes volver a buscar más tarde.</p>}
         </div>}
-        {!loading && (error || matches?.length === 0 || (result && !variants.length && !(seasons && season === '' && seasons.length))) &&
-          <p className="editor-hint">Prueba con otro nombre o enlace de IMDb. También puedes volver al editor para subir una imagen o elegir una del álbum.</p>}
+        {noResults && <GoogleImageFallback href={googleImageSearch(googleTitle, kind, type, season, seasonName)} onUpload={onUpload}/>}
       </div>
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>

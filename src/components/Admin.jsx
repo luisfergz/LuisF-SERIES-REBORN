@@ -118,7 +118,8 @@ function ArtworkField({ label, value, kind = 'season', seasonName, onValue, uplo
     </div>
     {fanartOpen && <FanartSearch title={uploads.title} type={uploads.type} kind={kind} label={label} seasonName={seasonName}
       currentOrigin={uploads.images.find(image => image.url === value)?.origin_url || ''} onClose={() => setFanartOpen(false)}
-      onSelect={image => { setFanartOpen(false); uploads.import(image, kind, onValue) }}/>}
+      onSelect={image => { setFanartOpen(false); uploads.import(image, kind, onValue) }}
+      onUpload={file => { setFanartOpen(false); uploads.upload([file], kind, onValue) }}/>}
   </div>
 }
 
