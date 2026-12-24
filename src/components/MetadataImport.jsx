@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ExternalLink, LoaderCircle, Save, Search, X } from 'lucide-react'
+import { Check, ExternalLink, Images, LoaderCircle, Save, Search, X } from 'lucide-react'
 import { supabase } from '../supabase'
 import { parseImdbId } from '../imdbId'
 import { artworkOptions, metadataOptions } from '../metadataImport'
@@ -19,6 +19,55 @@ async function fetchMetadata(url, signal) {
   return result
 }
 
+function artworkLanguage(language) {
+  if (!language || language === '00') return 'Sin idioma'
+  try { return new Intl.DisplayNames(['es'], { type: 'language' }).of(language) }
+  catch { return language }
+}
+
+function ArtworkVariantPicker({ option, onSelect, onClose }) {
+  const ref = useRef(null)
+  const headingId = useId()
+  const [selectedUrl, setSelectedUrl] = useState(option.image.url)
+
+  useEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [])
+
+  return <dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={headingId} onCancel={event => {
+    event.preventDefault()
+    event.stopPropagation()
+    onClose()
+  }}>
+    <div className="content-edit-form">
+      <header className="content-edit-dialog-heading">
+        <h2 id={headingId}>Elegir {option.label.toLowerCase()}</h2>
+        <button type="button" className="editor-dialog-close" aria-label="Cerrar selector de imágenes" onClick={onClose}><X size={20}/></button>
+      </header>
+      <div className="content-edit-dialog-body">
+        <p className="metadata-variant-count">{option.variants.length} imágenes disponibles en Fanart.tv</p>
+        <div className={`metadata-variant-grid ${option.kind === 'backdrop' ? 'landscape' : ''}`}>
+          {option.variants.map((image, index) => {
+            const active = image.url === selectedUrl
+            const language = artworkLanguage(image.language)
+            return <button type="button" key={image.url} className={`metadata-variant-card ${active ? 'selected' : ''}`}
+              aria-label={`Opción ${index + 1}, ${language}`} aria-pressed={active} onClick={() => setSelectedUrl(image.url)}>
+              <img src={image.preview} alt={`Opción ${index + 1} de ${option.label.toLowerCase()}`} loading="lazy" decoding="async"/>
+              <span>{language}{active && <Check size={16} aria-hidden="true"/>}</span>
+            </button>
+          })}
+        </div>
+      </div>
+      <footer className="content-edit-dialog-footer">
+        <button type="button" className="editor-cancel" onClick={onClose}>Cancelar</button>
+        <button type="button" className="editor-save" onClick={() => onSelect(selectedUrl)}><Check size={16}/> Usar imagen</button>
+      </footer>
+    </div>
+  </dialog>
+}
+
 export default function MetadataImport({ draft, existing, busy, activity, error, onApply, onClose }) {
   const ref = useRef(null)
   const controller = useRef(null)
@@ -26,10 +75,13 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
   const [url, setUrl] = useState('')
   const [metadata, setMetadata] = useState(null)
   const [selected, setSelected] = useState([])
+  const [imageSelections, setImageSelections] = useState({})
+  const [pickerKey, setPickerKey] = useState('')
   const [loading, setLoading] = useState(false)
   const [lookupError, setLookupError] = useState('')
   const options = metadata ? metadataOptions(draft, metadata, existing) : []
-  const images = metadata ? artworkOptions(draft, metadata) : []
+  const images = metadata ? artworkOptions(draft, metadata, imageSelections) : []
+  const picker = images.find(option => option.key === pickerKey)
 
   useEffect(() => {
     const dialog = ref.current
@@ -44,6 +96,8 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
     setUrl(value)
     setMetadata(null)
     setSelected([])
+    setImageSelections({})
+    setPickerKey('')
     setLookupError('')
   }
 
@@ -74,6 +128,12 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
     setSelected(previous => previous.includes(key) ? previous.filter(value => value !== key) : [...previous, key])
   }
 
+  function chooseImage(key, imageUrl) {
+    setImageSelections(previous => ({ ...previous, [key]: imageUrl }))
+    setSelected(previous => previous.includes(key) ? previous : [...previous, key])
+    setPickerKey('')
+  }
+
   function requestClose() {
     if (!busy) onClose()
   }
@@ -82,7 +142,7 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
   const effectiveType = selected.includes('type') ? metadata?.type : draft.type
   const applicable = selected.filter(key => (key !== 'seasons' && !key.startsWith('season-image-')) || effectiveType === 'serie')
 
-  return <dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={titleId} onCancel={event => {
+  return <><dialog ref={ref} className="content-edit-dialog wide" aria-labelledby={titleId} onCancel={event => {
     event.preventDefault()
     requestClose()
   }}>
@@ -134,7 +194,7 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
             </div>)}
             <div className="metadata-artwork-section">
               <h3>Portada, carátulas y fondo</h3>
-              <p className="editor-hint">Las imágenes seleccionadas se optimizan y se guardan en ImgBB y en el álbum del título.</p>
+              <p className="editor-hint">Elige una imagen para cada portada, fondo o temporada. Las imágenes seleccionadas se optimizan y se guardan en ImgBB y en el álbum del título.</p>
               {metadata.artwork?.fanartStatus === 'unconfigured' && <p className="editor-hint">Fanart.tv está pendiente de configurar en Netlify.</p>}
               {images.some(option => option.image.credit.provider === 'Fanart.tv') && <p className="editor-hint">Las imágenes de Fanart.tv conservan los derechos de sus titulares. Comprueba que puedes utilizarlas antes de publicarlas.</p>}
               {metadata.artwork?.partial && <p className="editor-hint">Algunos proveedores de imágenes no están disponibles en este momento.</p>}
@@ -150,6 +210,11 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
                     <a href={option.image.credit.sourceUrl} target="_blank" rel="noreferrer">{option.image.credit.provider} <ExternalLink size={11}/></a>
                   </div>
                 </div>
+                {option.variants.length > 1 && <button type="button" className="metadata-variant-trigger"
+                  aria-label={`Elegir entre ${option.variants.length} opciones de ${option.label.toLowerCase()}`}
+                  disabled={option.kind === 'season' && effectiveType !== 'serie'} onClick={() => setPickerKey(option.key)}>
+                  <Images size={14}/> Elegir ({option.variants.length})
+                </button>}
               </article>)}</div> : <p className="editor-hint">No se encontraron carátulas disponibles para este título.</p>}
             </div>
           </fieldset>
@@ -160,8 +225,11 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
       <footer className="content-edit-dialog-footer">
         <button type="button" className="editor-cancel" disabled={busy} onClick={requestClose}>Cancelar</button>
         <button type="button" className="editor-save" disabled={disabled || !metadata || !applicable.length}
-          onClick={() => onApply(metadata, applicable)}><Save size={16}/> {existing ? 'Guardar datos seleccionados' : 'Importar datos'}</button>
+          onClick={() => onApply(metadata, applicable, imageSelections)}><Save size={16}/> {existing ? 'Guardar datos seleccionados' : 'Importar datos'}</button>
       </footer>
     </div>
   </dialog>
+  {picker && <ArtworkVariantPicker key={picker.key} option={picker} onClose={() => setPickerKey('')}
+    onSelect={imageUrl => chooseImage(picker.key, imageUrl)}/>}
+  </>
 }

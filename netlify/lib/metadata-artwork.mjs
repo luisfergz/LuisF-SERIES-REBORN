@@ -34,19 +34,21 @@ async function tvmazeArtwork(imdbId, getJson, signal) {
 
 function fanartImage(items, title) {
   if (!Array.isArray(items)) return null
-  const languageRank = lang => ({ es: 3, '00': 2, en: 1 })[lang] || 0
+  const languageRank = lang => ({ es: 3, '00': 2, en: 1 })[String(lang || '').split('-')[0]] || 0
   const sorted = [...items].sort((a, b) => languageRank(b.lang) - languageRank(a.lang) || Number(b.likes || 0) - Number(a.likes || 0))
+  const images = new Map()
   for (const item of sorted) {
     const url = artworkSourceUrl(String(item.url || '').replace(/^http:/i, 'https:'))
-    if (!url || !url.startsWith('https://assets.fanart.tv/fanart/')) continue
+    if (!url || !url.startsWith('https://assets.fanart.tv/fanart/') || images.has(url)) continue
     const image = candidate(url, url.replace('/fanart/', '/bigpreview/'), {
       provider: 'Fanart.tv', sourceUrl: url, title,
       author: item.copyright && item.copyright !== 'Unknown' ? item.copyright : '',
       licenseName: 'Derechos de sus titulares', licenseUrl: '',
     })
-    if (image) return image
+    if (image) images.set(url, { ...image, language: String(item.lang || '').slice(0, 20) })
   }
-  return null
+  const [first, ...alternatives] = images.values()
+  return first ? { ...first, alternatives } : null
 }
 
 async function fanartArtwork(type, imdbId, signal) {

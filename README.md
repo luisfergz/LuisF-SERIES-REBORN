@@ -50,6 +50,8 @@ Selecciona los campos que quieres importar desde la vista previa. La informació
 
 Para habilitar Fanart.tv, genera una [clave de proyecto](https://fanart.tv/get-an-api-key/) y configura `FANART_API_KEY` como variable privada de Netlify Functions. Vuelve a ejecutar `supabase/imported-artwork.sql` si el esquema ya estaba instalado. El importador consulta Fanart.tv por el identificador de IMDb para buscar portadas, fondos y temporadas, priorizando las imágenes en español cuando están disponibles. Las imágenes conservan los derechos de sus respectivos titulares según las [condiciones de Fanart.tv](https://fanart.tv/terms-and-conditions/).
 
+Cuando Fanart.tv devuelve varias imágenes para una portada, un fondo o una temporada, pulsa Elegir para abrir sus miniaturas y seleccionar la que deseas guardar. Puedes elegir de forma independiente para cada temporada antes de importar.
+
 Si Wikidata no puede completar la consulta y Fanart.tv encuentra una coincidencia, el editor permite importar el título y las imágenes disponibles. El resto de los datos puede completarse más tarde.
 
 ### Carga de imágenes con ImgBB

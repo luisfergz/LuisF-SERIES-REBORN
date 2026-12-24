@@ -30,7 +30,7 @@ function seasonNumber(label) {
   return match ? Number(match[1]) : 0
 }
 
-function artworkCandidates(metadata) {
+function artworkCandidates(metadata, imageSelections = {}) {
   const choices = []
   if (metadata.artwork?.poster) choices.push({ key: 'poster-image', label: 'Imagen de portada', kind: 'poster', number: 0, image: metadata.artwork.poster })
   if (metadata.artwork?.backdrop) choices.push({ key: 'backdrop-image', label: 'Imagen de fondo', kind: 'backdrop', number: 0, image: metadata.artwork.backdrop })
@@ -38,16 +38,21 @@ function artworkCandidates(metadata) {
     key: `season-image-${season.number}`, label: `Carátula de temporada ${season.number}`,
     kind: 'season', number: season.number, image: season.image,
   })
-  return choices
+  return choices.map(choice => {
+    const variants = [choice.image, ...(choice.image.alternatives || [])]
+    const image = variants.find(candidate => candidate.url === imageSelections[choice.key]) || choice.image
+    return { ...choice, image, variants }
+  })
 }
 
-export function selectedArtwork(metadata, selected, type) {
-  return artworkCandidates(metadata).filter(choice =>
+export function selectedArtwork(metadata, selected, type, imageSelections) {
+  return artworkCandidates(metadata, imageSelections).filter(choice =>
     selected.includes(choice.key) && (choice.kind !== 'season' || type === 'serie'))
+    .map(({ variants, ...choice }) => choice)
 }
 
-export function artworkOptions(draft, metadata) {
-  return artworkCandidates(metadata).map(choice => {
+export function artworkOptions(draft, metadata, imageSelections) {
+  return artworkCandidates(metadata, imageSelections).map(choice => {
     const current = choice.kind === 'season' ?
       draft.sources.flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster)) : [draft[choice.kind]]
     const hasImage = current.some(url => url && url !== '/canal.jpg')

@@ -532,7 +532,7 @@ function Editor({ item, position, onSaved }) {
     })
   }
 
-  function applyMetadata(metadata, selected) {
+  function applyMetadata(metadata, selected, imageSelections) {
     return run('Importando datos…', async () => {
       let current = draft
       if (itemId) {
@@ -542,7 +542,7 @@ function Editor({ item, position, onSaved }) {
       }
       let changes = buildMetadataPatch(current, metadata, selected)
       const target = { ...current, ...changes }
-      const choices = selectedArtwork(metadata, selected, target.type)
+      const choices = selectedArtwork(metadata, selected, target.type, imageSelections)
       if (choices.length) {
         const available = new Map(Object.values(records).filter(record => record.origin_url).map(record => [record.origin_url, record]))
         if (itemId) {

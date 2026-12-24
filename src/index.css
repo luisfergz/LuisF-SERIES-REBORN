@@ -283,6 +283,19 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .content-edit-dialog-body .metadata-artwork-choice label { font-size: 12px; color: #f0edf5; cursor: pointer; }
 .metadata-artwork-choice p { color: #a8a4b0; font-size: 11px; margin-top: 3px; }
 .metadata-artwork-choice a { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #c7aaff; margin-top: 5px; }
+.metadata-variant-trigger { display: flex; justify-content: center; align-items: center; gap: 6px; width: calc(100% - 20px); margin: 0 10px 10px; padding: 8px; border: 1px solid #51416d; border-radius: 7px; background: #34294b; color: #e1cffc; font-size: 12px; font-weight: 650; }
+.metadata-variant-trigger:hover { background: #47345f; border-color: #8a65ca; }
+.metadata-variant-trigger:disabled { opacity: .5; cursor: default; }
+.metadata-variant-count { margin-bottom: 14px; color: #b9b3c3; font-size: 13px; }
+.metadata-variant-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; }
+.metadata-variant-grid.landscape { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.metadata-variant-card { display: flex; flex-direction: column; text-align: left; min-width: 0; background: #24232a; border: 2px solid #3b3844; border-radius: 10px; overflow: hidden; }
+.metadata-variant-card:hover { border-color: #9c7bd6; }
+.metadata-variant-card.selected { border-color: #a575fa; box-shadow: 0 0 0 1px #a575fa; }
+.metadata-variant-card img { display: block; width: 100%; aspect-ratio: 2/3; object-fit: contain; background: #18171c; }
+.metadata-variant-grid.landscape img { aspect-ratio: 16/9; }
+.metadata-variant-card span { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 36px; width: 100%; padding: 8px; color: #e0dce7; font-size: 12px; }
+.metadata-variant-card.selected span { background: #3e2d5b; color: #e7d6ff; }
 .album-image-credit { padding: 0 10px 9px; color: #c4a6ff; font-size: 11px; }
 .album-upload-status { border-radius: 9px; background: #2b2635; border: 1px solid #51416d; color: #e5d7ff; padding: 12px; margin-top: 12px; font-size: 12px; line-height: 1.6; }
 .album-upload-status p { color: #c6bdcf; margin-top: 4px; }
