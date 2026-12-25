@@ -57,6 +57,11 @@ main { flex: 1; }
 body:has(.support-notice[open]) { overflow: hidden; }
 .support-notice { margin: auto; padding: clamp(20px, 5vw, 30px); width: min(440px, calc(100% - 28px)); max-height: 92dvh; overflow-y: auto; border-radius: 18px; border: 1px solid #344259; background: #172233; color: #f8fafc; box-shadow: 0 24px 80px #0009; }
 .support-icon { display: grid; place-items: center; width: 50px; height: 50px; color: #ff7379; background: #e5393f20; border-radius: 15px; }
+.support-meme { position: relative; margin: 0 auto; width: fit-content; max-width: 100%; overflow: hidden; border-radius: 12px; }
+.support-meme img { display: block; max-height: 32dvh; }
+.support-meme:has(figcaption) { width: 100%; aspect-ratio: 5 / 3; max-height: 32dvh; }
+.support-meme:has(figcaption) img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.support-meme figcaption { position: absolute; inset: auto 0 0; padding: 24px 6px 9px; background: linear-gradient(transparent, #0009); text-align: center; color: white; text-transform: uppercase; font: 900 clamp(18px, 5vw, 27px)/1.12 Impact, 'Arial Narrow', sans-serif; -webkit-text-stroke: .12em black; paint-order: stroke fill; text-shadow: 0 2px 3px black; }
 .support-notice h1 { margin: 17px 0 10px; font-size: clamp(21px, 5vw, 25px); line-height: 1.22; letter-spacing: -.03em; font-weight: 800; }
 .support-notice p { color: #c2cfe1; line-height: 1.6; font-size: 14px; }
 .support-site { display: flex; align-items: center; gap: 8px; background: #101929; border: 1px solid #35435a; border-radius: 9px; padding: 11px; margin: 16px 0 10px; color: #e2e8f0; font-size: 13px; overflow-wrap: anywhere; }

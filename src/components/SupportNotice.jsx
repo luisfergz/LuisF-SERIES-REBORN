@@ -5,6 +5,22 @@ import { frameOrigin, publisherOrigin } from '../adsterra'
 
 export const AdsEnabled = createContext(true)
 
+const memes = [
+  { image: 'gato-con-botas', alt: 'El Gato con Botas con ojos de súplica', caption: '¿Me haces un favorcito?' },
+  { image: 'bob-esponja', alt: 'Bob Esponja de rodillas con las manos juntas', caption: '¡Por favor, amigo!' },
+  { image: 'eddie-brock', alt: 'Eddie Brock suplicando: «Señor, nunca te he pedido nada, pero…»' },
+]
+
+function SupportMeme() {
+  const [meme, setMeme] = useState(() => memes[Math.floor(Math.random() * memes.length)])
+  if (!meme) return <span className="support-icon"><ShieldAlert size={28}/></span>
+
+  return <figure className="support-meme">
+    <img src={`/memes/${meme.image}.jpg`} alt={meme.alt} onError={() => setMeme(null)}/>
+    {meme.caption && <figcaption>{meme.caption}</figcaption>}
+  </figure>
+}
+
 function hidden(element) {
   const style = getComputedStyle(element)
   return style.display === 'none' || style.visibility === 'hidden' || element.getBoundingClientRect().width === 0
@@ -84,7 +100,7 @@ export default function SupportNotice({ children }) {
     <div inert={allowed ? undefined : ''}>{children}</div>
     {blocked && <dialog ref={modal} className="support-notice" aria-labelledby="support-heading" aria-describedby="support-description"
       onCancel={event => event.preventDefault()}>
-      <span className="support-icon"><ShieldAlert size={28}/></span>
+      <SupportMeme/>
       <h1 id="support-heading">Desactiva tu bloqueador de anuncios</h1>
       <p id="support-description">Los anuncios nos ayudan a mantener activa la página.</p>
       <div className="support-site"><Globe size={16}/> {window.location.hostname}</div>
