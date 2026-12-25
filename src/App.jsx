@@ -8,6 +8,9 @@ import ProfilePhoto, { UserAvatar } from './components/ProfilePhoto'
 import PosterCard from './components/PosterCard'
 import AdSlot, { NativeAd } from './components/AdSlot'
 import { AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
+import { eligibleItems, selection } from './siteSections'
+import { useSiteSections } from './useSiteSections'
+import SectionEditor from './components/SectionEditor'
 import SeasonCards from './components/SeasonCards'
 import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
@@ -15,7 +18,6 @@ import { artworkUrl } from './artwork'
 
 const legacy = 'https://luisfergz4858.wixsite.com/luisf-series'
 const youtube = 'https://www.youtube.com/@LuisF-Series'
-const navigation = [['/', 'Inicio', House], ['/series', 'Series', Tv], ['/peliculas', 'Películas', Film], ['/novedades', 'Novedades', Sparkles], ['/mi-lista', 'Mi lista', Bookmark]]
 const normalize = value => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const readList = () => { try { const value = JSON.parse(localStorage.getItem('luisf-reborn-list') || '[]'); return Array.isArray(value) ? value : [] } catch { return [] } }
 const initialAuthType = new URLSearchParams(window.location.hash.slice(1)).get('type')
@@ -24,7 +26,8 @@ function Logo() {
   return <Link to="/" className="logo" aria-label="LuisFSeries Plus, inicio"><img src="/canal.jpg" alt="" /><span>LuisF<span className="text-brand">Series</span><small>PLUS</small></span></Link>
 }
 
-function Header({ session, isAdmin, signOut, photo }) {
+function Header({ sections, session, isAdmin, signOut, photo }) {
+  const navigation = [['/', sections.home.label, House], ['/series', sections.series.label, Tv], ['/peliculas', sections.movies.label, Film], ['/novedades', sections.new.label, Sparkles], ['/mi-lista', 'Mi lista', Bookmark]]
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
@@ -41,13 +44,11 @@ function Header({ session, isAdmin, signOut, photo }) {
   </header>
 }
 
-function Footer() {
-  return <footer className="footer"><div className="footer-inner"><div><Logo /><p className="mt-4 text-slate-400 max-w-sm">Todas tus series favoritas, clásicos inolvidables y grandes aventuras en un mismo lugar.</p></div><div className="footer-links"><Link to="/series">Series</Link><Link to="/peliculas">Películas</Link><Link to="/ayuda">Ayuda y reportes</Link><a href={`${legacy}/blog`} target="_blank" rel="noreferrer">Blog original <ExternalLink size={13} /></a></div><div><a className="social-link" href={youtube} target="_blank" rel="noreferrer"><Youtube size={21} /> LuisF-Series</a><p className="mt-3 text-xs text-slate-500">© {new Date().getFullYear()} LuisFSeries Plus</p></div></div></footer>
+function Footer({ sections }) {
+  return <footer className="footer"><div className="footer-inner"><div><Logo /><p className="mt-4 text-slate-400 max-w-sm">Todas tus series favoritas, clásicos inolvidables y grandes aventuras en un mismo lugar.</p></div><div className="footer-links"><Link to="/series">{sections.series.label}</Link><Link to="/peliculas">{sections.movies.label}</Link><Link to="/ayuda">Ayuda y reportes</Link><a href={`${legacy}/blog`} target="_blank" rel="noreferrer">Blog original <ExternalLink size={13} /></a></div><div><a className="social-link" href={youtube} target="_blank" rel="noreferrer"><Youtube size={21} /> LuisF-Series</a><p className="mt-3 text-xs text-slate-500">© {new Date().getFullYear()} LuisFSeries Plus</p></div></div></footer>
 }
 
-function Hero({ items, saved, toggle }) {
-  const featured = items.filter(item => item.featured && item.backdrop)
-  const slides = featured.length ? featured : items.slice(0, 3)
+function Hero({ slides, tag, saved, toggle }) {
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
   const item = slides[current % Math.max(slides.length, 1)]
@@ -56,7 +57,7 @@ function Hero({ items, saved, toggle }) {
   const path = `/${item.type === 'pelicula' ? 'peliculas' : 'series'}/${item.id}`
   return <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false) }}>
     <img className="hero-art" src={artworkUrl(item.backdrop || item.poster)} alt="" fetchPriority="high"/><div className="hero-overlay" />
-    <div className="hero-content"><div className="eyebrow"><span className="live-dot" /> DESTACADA · {item.genre.toUpperCase()}</div><h1>{item.title}</h1><p className="hero-tagline">{item.tagline}</p>{item.summary ? <p className="hero-description">{item.summary}</p> : <MarkdownContent className="hero-description" text={item.description}/>} <div className="flex flex-wrap items-center gap-3 mt-7"><Link className="primary-button" to={path}><Play size={19} fill="currentColor" /> {item.type === 'pelicula' ? 'Ver película' : 'Ver serie'}</Link><button className="secondary-button" onClick={() => toggle(item.id)}>{saved.includes(item.id) ? <Check size={19} /> : <Bookmark size={19} />}{saved.includes(item.id) ? 'En mi lista' : 'Mi lista'}</button></div></div>
+    <div className="hero-content"><div className="eyebrow"><span className="live-dot" /> {tag && `${tag.toUpperCase()} · `}{item.genre.toUpperCase()}</div><h1>{item.title}</h1><p className="hero-tagline">{item.tagline}</p>{item.summary ? <p className="hero-description">{item.summary}</p> : <MarkdownContent className="hero-description" text={item.description}/>} <div className="flex flex-wrap items-center gap-3 mt-7"><Link className="primary-button" to={path}><Play size={19} fill="currentColor" /> {item.type === 'pelicula' ? 'Ver película' : 'Ver serie'}</Link><button className="secondary-button" onClick={() => toggle(item.id)}>{saved.includes(item.id) ? <Check size={19} /> : <Bookmark size={19} />}{saved.includes(item.id) ? 'En mi lista' : 'Mi lista'}</button></div></div>
     {slides.length > 1 && <div className="hero-controls"><button onClick={() => setCurrent((current + slides.length - 1) % slides.length)} aria-label="Anterior"><ChevronLeft size={20} /></button><div className="hero-dots">{slides.map((slide, index) => <button key={slide.id} aria-label={`Mostrar ${slide.title}`} aria-pressed={current % slides.length === index} className={current % slides.length === index ? 'selected' : ''} onClick={() => setCurrent(index)} />)}</div><button onClick={() => setCurrent((current + 1) % slides.length)} aria-label="Siguiente"><ChevronRight size={20} /></button></div>}
   </section>
 }
@@ -66,35 +67,39 @@ function Row({ title, subtitle, items, saved, toggle, more = '/series' }) {
   return <section className="content-section"><div className="section-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><Link to={more} className="see-all">Ver todo <ArrowRight size={16} /></Link></div><div className="poster-grid">{items.slice(0, 6).map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)}</div></section>
 }
 
-function Home({ items, saved, toggle }) {
-  const series = items.filter(item => item.type === 'serie')
-  return <><Hero items={items} saved={saved} toggle={toggle} /><div className="content-wrap home-content">
+function Home({ items, saved, toggle, sections }) {
+  const { home } = sections
+  const rows = home.rows.filter(row => row.visible)
+  const renderRow = (row, index) => <Row key={index} {...row} items={selection(items, row)} saved={saved} toggle={toggle} />
+  const { help } = home
+  return <><Hero slides={selection(items, home)} tag={home.tag} saved={saved} toggle={toggle} /><div className="content-wrap home-content">
     <AdSlot />
-    <Row title="Últimas series" subtitle="Tus series favoritas, de vuelta en el catálogo." items={series} saved={saved} toggle={toggle} />
-    <Row title="Películas populares" items={items.filter(item => item.type === 'pelicula')} saved={saved} toggle={toggle} more="/peliculas" />
-    <Row title="Clásicos que no pasan de moda" items={series.filter(item => ['rgsw', 'ctcd1', 'jy', 'c4tdg', 'ivz', 'drb4ll', 'knd-1', 'lmdr'].includes(item.id))} saved={saved} toggle={toggle} />
+    {rows.slice(0, 3).map(renderRow)}
     <NativeAd />
-    <Row title="Anime" items={series.filter(item => item.genre === 'Anime')} saved={saved} toggle={toggle} />
-    <div className="help-strip"><div className="help-icon"><CircleHelp size={25} /></div><div><h3>¿Necesitas ayuda?</h3><p>Consulta el reproductor recomendado y reporta enlaces que no funcionan.</p></div><Link to="/ayuda" className="secondary-button">Ir a ayuda <ArrowRight size={17} /></Link></div>
+    {rows.slice(3).map(renderRow)}
+    {help.visible && <div className="help-strip"><div className="help-icon"><CircleHelp size={25} /></div><div><h3>{help.title}</h3><p>{help.description}</p></div><Link to="/ayuda" className="secondary-button">{help.button} <ArrowRight size={17} /></Link></div>}
   </div></>
 }
 
-function CatalogPage({ items, saved, toggle, mode, isAdmin }) {
+function CatalogPage({ items, saved, toggle, mode, isAdmin, sections }) {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') || ''
   const genre = params.get('genre') || 'Todos'
   const sort = params.get('sort') || 'catalog'
-  const available = items.filter(item => mode === 'list' ? saved.includes(item.id) : mode === 'series' ? item.type === 'serie' : mode === 'movies' ? item.type === 'pelicula' : true)
+  const page = sections[mode]
+  const tag = page?.tag ?? 'LUISFSERIES PLUS'
+  const available = page ? selection(eligibleItems(items, mode), page)
+    : mode === 'list' ? items.filter(item => saved.includes(item.id)) : items
   const genres = ['Todos', ...new Set(available.map(item => item.genre))]
-  const visible = available.filter(item => (genre === 'Todos' || item.genre === genre) && normalize(`${item.title} ${item.genre} ${item.description}`).includes(normalize(query))).sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title, 'es') : sort === 'za' ? b.title.localeCompare(a.title, 'es') : a.position - b.position)
+  const visible = available.filter(item => (genre === 'Todos' || item.genre === genre) && normalize(`${item.title} ${item.genre} ${item.description}`).includes(normalize(query))).sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title, 'es') : sort === 'za' ? b.title.localeCompare(a.title, 'es') : page?.source === 'manual' ? 0 : a.position - b.position)
   function update(key, value) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next, { replace: true }) }
-  const title = { series: 'Todas las series', movies: 'Películas', list: 'Mi lista', search: 'Buscar', new: 'Novedades' }[mode]
-  const desc = { series: 'Encuentra tus clásicos, animación, anime y más.', movies: 'Explora el catálogo de películas.', list: 'Guarda tus títulos favoritos y vuelve a ellos en cualquier momento.', search: 'Encuentra lo que quieres ver.', new: 'Descubre lo último que se ha incorporado al catálogo.' }[mode]
+  const title = page?.title ?? { list: 'Mi lista', search: 'Buscar' }[mode]
+  const desc = page?.description ?? { list: 'Guarda tus títulos favoritos y vuelve a ellos en cualquier momento.', search: 'Encuentra lo que quieres ver.' }[mode]
   const posters = visible.map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)
   if (['series', 'movies', 'new'].includes(mode) && posters.length >= 18) {
     posters.splice(12, 0, <NativeAd key="catalog-native" />)
   }
-  return <div className="content-wrap page-content"><div className="page-intro"><span className="eyebrow"><span className="live-dot" /> LUISFSERIES PLUS</span><h1>{title}</h1><p>{desc}</p>{isAdmin && mode === 'series' && <Link to="/admin/nueva" className="primary-button mt-4"><Plus size={18}/> Agregar serie</Link>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
+  return <div className="content-wrap page-content"><div className="page-intro">{tag && <span className="eyebrow"><span className="live-dot" /> {tag.toUpperCase()}</span>}<h1>{title}</h1>{desc && <p>{desc}</p>}{isAdmin && mode === 'series' && <Link to="/admin/nueva" className="primary-button mt-4"><Plus size={18}/> Agregar serie</Link>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
     {posters}
   </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
@@ -224,6 +229,7 @@ function Help({ items, session }) {
 
 export default function App() {
   const [items, setItems] = useState(initialCatalog)
+  const site = useSiteSections()
   const [session, setSession] = useState(null)
   const [authReady, setAuthReady] = useState(!supabase)
   const [catalogReady, setCatalogReady] = useState(!supabase)
@@ -286,8 +292,10 @@ export default function App() {
   }
   async function signOut() { const { error } = await supabase.auth.signOut(); if (error) setNotice('No se pudo cerrar sesión.'); else navigate('/') }
   function onSaved(item) { setItems(previous => [...previous.filter(entry => entry.id !== item.id),item].sort((a,b)=>a.position-b.position || a.id.localeCompare(b.id))); setNotice('Contenido guardado correctamente.') }
-  const props = { items, saved, toggle, isAdmin, catalogReady }
+  const props = { sections: site.sections, items, saved, toggle, isAdmin, catalogReady }
   const photo = useProfilePhoto(session?.user)
   const gate = { session, authReady, roleReady, isAdmin }
-  return <div className="site"><Header photo={photo} session={session} isAdmin={isAdmin} signOut={signOut} /><main><Routes><Route path="/" element={<Home {...props} />} /><Route path="/series" element={<CatalogPage {...props} mode="series" />} /><Route path="/peliculas" element={<CatalogPage {...props} mode="movies" />} /><Route path="/novedades" element={<CatalogPage {...props} mode="new" />} /><Route path="/mi-lista" element={<CatalogPage {...props} mode="list" />} /><Route path="/buscar" element={<CatalogPage {...props} mode="search" />} /><Route path="/series/:id" element={<Detail {...props} />} /><Route path="/peliculas/:id" element={<Detail {...props} />} />{['/login', '/signup', '/forgot-password', '/update-password', '/perfil'].map(path => <Route key={path} path={path} element={<Account photo={photo} session={session} isAdmin={isAdmin} authReady={authReady} signOut={signOut} />} />)}<Route path="/admin" element={<AdminGate {...gate}><AdminCatalog items={items} catalogReady={catalogReady}/></AdminGate>}/><Route path="/admin/nueva" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/admin/editar/:id" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/ayuda" element={<Help items={items} session={session} />} /><Route path="*" element={<div className="page-content empty-state"><h1>Página no encontrada</h1><Link className="primary-button" to="/">Volver al inicio</Link></div>} /></Routes></main><Footer />{notice && <div role="status" className="toast">{notice}<button aria-label="Cerrar aviso" onClick={() => setNotice('')}><X size={18} /></button></div>}</div>
+  return <div className="site"><Header sections={site.sections} photo={photo} session={session} isAdmin={isAdmin} signOut={signOut} /><main><Routes><Route path="/" element={<Home {...props} />} /><Route path="/series" element={<CatalogPage {...props} mode="series" />} /><Route path="/peliculas" element={<CatalogPage {...props} mode="movies" />} /><Route path="/novedades" element={<CatalogPage {...props} mode="new" />} /><Route path="/mi-lista" element={<CatalogPage {...props} mode="list" />} /><Route path="/buscar" element={<CatalogPage {...props} mode="search" />} /><Route path="/series/:id" element={<Detail {...props} />} /><Route path="/peliculas/:id" element={<Detail {...props} />} />{['/login', '/signup', '/forgot-password', '/update-password', '/perfil'].map(path => <Route key={path} path={path} element={<Account photo={photo} session={session} isAdmin={isAdmin} authReady={authReady} signOut={signOut} />} />)}<Route path="/admin" element={<AdminGate {...gate}><AdminCatalog items={items} catalogReady={catalogReady}/></AdminGate>}/>
+    <Route path="/admin/apartados/:slug" element={<AdminGate {...gate}><SectionEditor items={items} catalogReady={catalogReady} site={site}/></AdminGate>}/>
+    <Route path="/admin/nueva" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/admin/editar/:id" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/ayuda" element={<Help items={items} session={session} />} /><Route path="*" element={<div className="page-content empty-state"><h1>Página no encontrada</h1><Link className="primary-button" to="/">Volver al inicio</Link></div>} /></Routes></main><Footer sections={site.sections} />{notice && <div role="status" className="toast">{notice}<button aria-label="Cerrar aviso" onClick={() => setNotice('')}><X size={18} /></button></div>}</div>
 }

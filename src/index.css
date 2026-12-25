@@ -180,6 +180,81 @@ form label input, form label textarea, form label select { display: block; width
 .icon-button:hover { color: #fff; border-color: #ef4444; background: #293449; }
 .header-signout { margin-left: -13px; }
 .admin-page { max-width: 1250px; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 26px; border-bottom: 1px solid #2b374a; }
+.admin-tabs a { display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px; color: #b2bfd1; font-size: 14px; font-weight: 650; border-bottom: 3px solid transparent; }
+.admin-tabs a:hover, .admin-tabs a.active { color: white; background: #1b283b; border-radius: 9px 9px 0 0; }
+.admin-tabs a.active { border-color: #ef4444; }
+.admin-tabs a.active svg { color: #ff7878; }
+.section-form { max-width: 980px; margin: auto; }
+.section-form .admin-heading { margin-bottom: 24px; }
+.section-form .admin-heading .page-intro { margin-bottom: 0; }
+.section-form .admin-heading h1 { font-size: clamp(32px, 5vw, 46px); }
+.section-form button:not(:disabled) { cursor: pointer; }
+.section-form .section-save { scroll-margin-block: 12px; }
+.section-form :is(input, textarea, select, button) { scroll-margin-block: 120px; }
+.section-form .admin-heading a { flex-shrink: 0; }
+.section-form fieldset { display: grid; gap: 18px; min-width: 0; }
+.section-box { min-width: 0; border: 1px solid #2b394f; background: #151f30; border-radius: 14px; }
+.section-box h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 750; padding: 16px 22px; border-bottom: 1px solid #2b394f; }
+.section-box h2 svg { color: #fb787a; }
+.section-fields, .section-picker, .section-rows { display: grid; gap: 15px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.section-fields { padding: 20px 22px; }
+.section-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.section-field { font-size: 13px; font-weight: 650; color: #d5dfed; min-width: 0; }
+.section-field :is(input,textarea,select), .section-candidates { display: block; width: 100%; margin-top: 7px; border: 1px solid #36465f; background: #0e1726; border-radius: 9px; color: #f1f5f9; padding: 11px 12px; font-size: 14px; font-weight: 400; line-height: 1.5; }
+.section-field textarea { resize: vertical; }
+.section-form :is(input,textarea,select,button):focus-visible, .admin-tabs a:focus-visible { outline: 2px solid #fa8184; outline-offset: 2px; }
+.section-hint { color: #aebcd0; font-size: 13px; line-height: 1.6; }
+.section-line, .section-actions, .section-choices li, .section-candidates button, .section-row-name, .section-link, .section-save { display: flex; gap: 10px; align-items: center; }
+.section-line { justify-content: space-between; font-size: 14px; flex-wrap: wrap; }
+.section-actions { margin-left: auto; gap: 4px; }
+.section-actions button { display: grid; place-items: center; height: 34px; width: 34px; border-radius: 7px; color: #c6d2e5; background: #24344b; }
+.section-actions button:hover:enabled { background: #364760; color: white; }
+.section-actions button:last-child:hover { color: #ffa5a5; background: #491f2c; }
+.section-form button:disabled { opacity: .45; cursor: not-allowed; }
+.section-row-edit { background: #101929; border: 1px solid #314058; border-radius: 10px; }
+.section-row-edit > .section-line { padding: 12px; }
+.section-row-edit .section-fields { border-top: 1px solid #314058; padding: 16px; }
+.section-row-name { text-align: left; font-weight: 700; flex: 1; overflow-wrap: anywhere; min-height: 36px; }
+.section-row-name svg { flex: none; }
+.section-row-name[aria-expanded="true"] svg { transform: rotate(180deg); }
+.section-link { color: #b8cef9; gap: 6px; font-size: 13px; font-weight: 600; width: fit-content; }
+.section-link:hover { color: white; text-decoration: underline; }
+.section-rows > .secondary-button { justify-self: start; }
+.section-sample { display: grid; grid-template-columns: repeat(6, minmax(0, 94px)); gap: 10px; }
+.section-sample img, .section-thumb { aspect-ratio: 2 / 3; width: 100%; object-fit: cover; border-radius: 6px; background: #24344b; }
+.section-thumb { width: 32px; flex: none; }
+.section-choices, .section-candidates > div { max-height: 340px; overflow-y: auto; }
+.section-choices li, .section-candidates button { width: 100%; text-align: left; padding: 8px; border-bottom: 1px solid #2b394f; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.section-rank { font-size: 12px; text-align: center; color: #a5b5c9; min-width: 20px; }
+.section-picker small { display: block; color: #9eaec3; font-weight: 400; }
+.section-candidates { padding: 0; margin: 0; overflow: hidden; }
+.section-candidates label { display: flex; gap: 10px; align-items: center; padding: 0 12px; color: #aebcd0; background: #1d2a3e; }
+.section-candidates input { width: 100%; padding: 12px 0; background: transparent; color: white; }
+.section-candidates button:hover { background: #24344b; }
+.section-candidates button svg { margin-left: auto; flex: none; }
+.section-candidates p { padding: 16px; }
+.section-save { position: sticky; bottom: 12px; z-index: 3; flex-wrap: wrap; padding: 14px 18px; border-radius: 12px; border: 1px solid #3c4b61; background: #111c2dfc; box-shadow: 0 8px 25px #0006; margin-top: 20px; }
+.section-save > div { margin-right: auto; color: #c5d2e1; font-size: 14px; flex: 1 1 140px; }
+.section-save .section-link { margin-right: 8px; }
+@media (max-width: 650px) {
+  .admin-tabs { gap: 5px; border: none; }
+  .admin-tabs a, .admin-tabs a.active, .admin-tabs a:hover { padding: 9px 11px; font-size: 13px; border-radius: 8px; border: 1px solid #34445b; gap: 5px; }
+  .admin-tabs a.active { border-color: #e5393f; background: #e5393f20; }
+  .section-columns { grid-template-columns: 1fr; }
+  .section-fields, .section-box h2, .section-row-edit .section-fields { padding: 13px; }
+  .section-save { padding: 10px; gap: 7px; bottom: 5px; }
+  .section-save > div { flex-basis: 100%; font-size: 13px; }
+  .section-save button { padding: 9px; font-size: 12px; min-height: 36px; }
+  .section-save .primary-button { flex: 1; }
+  .section-save .section-link { margin-right: auto; padding-inline: 0; }
+  .section-row-name { flex-basis: 100%; }
+  .section-choices li { gap: 5px; padding-inline: 0; }
+  .section-rank { display: none; }
+  .section-actions { gap: 3px; }
+  .section-actions button { width: 30px; }
+  .section-sample { gap: 4px; }
+}
 .admin-heading { display: flex; align-items: center; gap: 20px; justify-content: space-between; }
 .admin-heading .primary-button { flex-shrink: 0; }
 .admin-list { display: grid; gap: 6px; }

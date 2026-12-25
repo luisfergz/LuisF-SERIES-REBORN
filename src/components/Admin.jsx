@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
+import { Link, NavLink, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Library, House, Tv, Film, Sparkles, ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
+import { pages } from '../siteSections'
 import { supabase } from '../supabase'
 import { artworkTypes, imageFileFromLink, importArtwork, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
@@ -44,10 +45,23 @@ export function AdminGate({ session, authReady, roleReady, isAdmin, children }) 
   return children
 }
 
+const sectionIcons = { home: House, series: Tv, movies: Film, new: Sparkles }
+
+export function AdminTabs({ onNavigate }) {
+  return <nav className="admin-tabs" aria-label="Apartados de administración">
+    <NavLink to="/admin" end onClick={onNavigate}><Library size={17}/> Catálogo</NavLink>
+    {Object.entries(pages).map(([key, page]) => {
+      const Icon = sectionIcons[key]
+      return <NavLink key={key} to={`/admin/apartados/${page.slug}`} onClick={onNavigate}><Icon size={17}/> {page.name}</NavLink>
+    })}
+  </nav>
+}
+
 export function AdminCatalog({ items, catalogReady }) {
   const [search, setSearch] = useState('')
   const filtered = items.filter(item => normalize(`${item.title} ${item.genre}`).includes(normalize(search.trim())))
   return <div className="content-wrap page-content admin-page">
+    <AdminTabs/>
     <div className="admin-heading"><div className="page-intro mb-0"><span className="eyebrow text-brand"><ShieldCheck size={16} /> ADMINISTRACIÓN</span><h1>Gestionar catálogo</h1><p>Agrega series y películas y actualiza sus datos, imágenes y temporadas.</p></div><Link to="/admin/nueva" className="primary-button"><Plus size={20} /> Agregar contenido</Link></div>
     <section className="detail-panel mt-7"><div className="catalog-toolbar mt-0"><div className="catalog-search"><Search size={19}/><input aria-label="Buscar contenido" placeholder="Buscar serie o género" value={search} onChange={e => setSearch(e.target.value)} /></div><span className="text-sm text-slate-400">{filtered.length} títulos</span></div>
       {!catalogReady && <p className="text-slate-400">Cargando catálogo...</p>}
@@ -319,7 +333,7 @@ function ModalField({ field, value, onChange, uploads }) {
   return <label>{config.label}{config.required ? ' *' : ''}<input required={config.required} maxLength={config.maxLength} value={value} onChange={e => onChange(e.target.value)}/></label>
 }
 
-function DiscardDialog({ onContinue, onDiscard }) {
+export function DiscardDialog({ onContinue, onDiscard }) {
   const ref = useRef(null)
   const headingId = useId()
   const descriptionId = useId()
