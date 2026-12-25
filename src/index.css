@@ -444,13 +444,34 @@ body:has(.content-edit-dialog[open]) { overflow: hidden; }
 .photo-picker-row > :first-child { flex-shrink: 0; }
 .photo-picker-row .secondary-button { padding: 8px 12px; min-height: 38px; font-size: 13px; }
 .photo-picker-row p { font-size: 12px; line-height: 1.5; margin-top: 6px; }
-.photo-picker .remove-photo { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; color: #fca5a5; }
+.photo-picker-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; }
+.photo-picker-actions button { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 12px; color: #d6e3f6; }
+.photo-picker-actions .remove-photo { color: #fca5a5; }
 .photo-picker summary { cursor: pointer; color: #c1ccdb; font-size: 13px; margin-top: 12px; }
 .photo-picker summary:hover, .photo-picker .remove-photo:hover { color: white; }
 .photo-picker details label, .photo-picker .notice { margin-top: 9px; }
 .photo-picker button:disabled { opacity: .65; cursor: wait; }
+.content-edit-dialog.photo-crop { width: min(calc(100% - 24px), 430px); padding: 20px; background: #172233; border-color: #34445c; max-height: 94dvh; overflow-y: auto; }
+.photo-crop header, .photo-crop footer, .photo-crop-actions, .photo-crop-zoom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.photo-crop h2 { font-size: 19px; font-weight: 750; letter-spacing: -.025em; }
+.photo-crop .icon-button { flex-shrink: 0; width: 34px; height: 34px; }
+.photo-crop-frame { position: relative; width: min(100%, 320px, max(160px, 43dvh)); aspect-ratio: 1; margin: 16px auto 0; overflow: hidden; border-radius: 12px; background: #0d1421; touch-action: none; cursor: grab; user-select: none; }
+.photo-crop-frame:active { cursor: grabbing; }
+.photo-crop-frame canvas { display: block; width: 100%; height: 100%; }
+.photo-crop-frame::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 350px #050b18b8; border: 2px solid #ffffffeb; pointer-events: none; }
+.photo-crop > p { margin-top: 12px; text-align: center; font-size: 13px; color: #c9d3e4; }
+.photo-crop-zoom { margin-top: 10px; }
+.photo-crop-zoom input { min-width: 0; flex: 1; accent-color: #ef4444; cursor: pointer; }
+.photo-crop-zoom output { width: 43px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.photo-crop-actions button { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #ccd9ed; padding: 8px 4px; }
+.photo-crop-actions button:hover, .photo-picker-actions button:hover { color: white; }
+.photo-crop footer { margin-top: 12px; padding-top: 16px; border-top: 1px solid #324054; }
+.photo-crop footer button { padding: 10px 14px; }
+.photo-crop footer .primary-button { flex: 1; }
 @media (max-width: 440px) {
   .account-page .form-panel { padding: 20px; }
+  .content-edit-dialog.photo-crop { padding: 14px; }
+  .photo-crop footer button { font-size: 13px; padding: 9px; }
   .photo-picker-row { gap: 12px; }
   .photo-picker-row .profile-avatar, .photo-picker-row .profile-avatar-fallback { width: 60px; height: 60px; }
 }

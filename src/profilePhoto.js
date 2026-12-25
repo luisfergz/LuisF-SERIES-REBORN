@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 
 export const photoTypes = 'image/jpeg,image/png,image/webp,image/avif'
 const prefix = 'data:image/webp;base64,'
+const maxPhotoBytes = 10 * 1024 * 1024
 const pendingPrefix = 'lfs:pending-photo:'
 const photoPath = userId => `${userId}/avatar.webp`
 const photos = () => supabase.storage.from('profile-photos')
@@ -16,24 +17,25 @@ export function photoLink(value) {
   return ''
 }
 
-export async function preparePhoto(file) {
+export async function openPhoto(source, signal) {
+  let file = source
+  if (typeof source === 'string') {
+    const response = await fetch(source, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => null)
+    if (!response?.ok) throw new Error('No se pudo abrir la foto para recortarla. Descárgala y selecciónala desde el PC.')
+    if (Number(response.headers.get('content-length')) > maxPhotoBytes) throw new Error('La foto debe pesar como máximo 10 MB.')
+    file = await response.blob()
+  }
   if (!photoTypes.split(',').includes(file.type)) throw new Error('Elige una foto JPG, PNG, WebP o AVIF.')
-  if (file.size > 10 * 1024 * 1024) throw new Error('La foto debe pesar como máximo 10 MB.')
+  if (file.size > maxPhotoBytes) throw new Error('La foto debe pesar como máximo 10 MB.')
   const image = await createImageBitmap(file).catch(() => null)
   if (!image) throw new Error('No se pudo abrir la foto. Prueba con otra imagen.')
-  try {
-    const side = Math.min(image.width, image.height)
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = Math.min(side, 320)
-    const context = canvas.getContext('2d')
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, canvas.width, canvas.height)
-    const src = canvas.toDataURL('image/webp', 0.84)
-    if (!src.startsWith(prefix) || src.length > 174760) throw new Error('No se pudo optimizar la foto. Prueba con otra imagen.')
-    return src
-  } finally {
-    image.close()
-  }
+  return image
+}
+
+export function encodePhoto(canvas) {
+  const src = canvas.toDataURL('image/webp', 0.84)
+  if (!src.startsWith(prefix) || src.length > 174760) throw new Error('No se pudo optimizar la foto. Prueba con otra imagen.')
+  return src
 }
 
 async function uploadPhoto(userId, src) {

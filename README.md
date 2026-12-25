@@ -34,7 +34,7 @@ El catálogo público se leerá desde Supabase. El servicio también gestiona el
 
 Ejecuta `supabase/profile-photos.sql` una vez en el SQL Editor del proyecto. Crea el espacio privado `profile-photos` y limita cada cuenta autenticada a su propio archivo `avatar.webp`.
 
-En el registro y en Mi perfil se pueden elegir fotos JPG, PNG, WebP o AVIF de hasta 10 MB. El navegador genera una vista previa cuadrada y guarda una copia WebP de hasta 320 × 320 píxeles. Si el registro requiere confirmar el correo, la foto se conserva temporalmente en el navegador de registro para subirla al iniciar sesión en las siguientes 24 horas. También se admiten enlaces HTTPS.
+En el registro y en Mi perfil se pueden elegir fotos JPG, PNG, WebP o AVIF de hasta 10 MB. Arrastra la imagen dentro del círculo, ajusta el zoom o gírala y pulsa **Aplicar recorte**. Puedes volver a **Ajustar foto** antes de guardar el perfil o completar el registro. El navegador genera una copia WebP de hasta 320 × 320 píxeles. Si el registro requiere confirmar el correo, la foto se conserva temporalmente en el navegador de registro para subirla al iniciar sesión en las siguientes 24 horas. También se admiten enlaces HTTPS.
 
 ## Administración del catálogo
 

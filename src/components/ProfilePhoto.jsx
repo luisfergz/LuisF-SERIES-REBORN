@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
-import { Camera, UserRound, X } from 'lucide-react'
-import { photoLink, photoTypes, preparePhoto } from '../profilePhoto'
+import { Camera, Crop, UserRound, X } from 'lucide-react'
+import { photoLink, photoTypes } from '../profilePhoto'
+import ProfilePhotoCrop from './ProfilePhotoCrop'
 
 export function UserAvatar({ src, small = false }) {
   const [failed, setFailed] = useState('')
@@ -11,19 +12,30 @@ export function UserAvatar({ src, small = false }) {
 
 export default function ProfilePhoto({ value, onChange, processing, onProcessing, disabled }) {
   const input = useRef(null)
-  const [error, setError] = useState('')
+  const [editor, setEditor] = useState(null)
+  const [lastCrop, setLastCrop] = useState(null)
   const external = !value.startsWith('data:') && !value.startsWith('blob:')
   const src = external ? photoLink(value) : value
 
-  async function selectFile(event) {
+  function editPhoto(source, initialView) {
+    setEditor({ source, initialView })
+    onProcessing(true)
+  }
+
+  function closeEditor() {
+    setEditor(null)
+    onProcessing(false)
+  }
+
+  function selectFile(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
-    onProcessing(true)
-    setError('')
-    try { onChange(await preparePhoto(file)) }
-    catch (failure) { setError(failure.message || 'No se pudo preparar la imagen.') }
-    finally { onProcessing(false) }
+    if (file) editPhoto(file)
+  }
+
+  function changeValue(next) {
+    setLastCrop(null)
+    onChange(next)
   }
 
   return <fieldset className="photo-picker" disabled={disabled || processing}>
@@ -35,15 +47,24 @@ export default function ProfilePhoto({ value, onChange, processing, onProcessing
         <button className="secondary-button" type="button" onClick={() => input.current?.click()}>
           <Camera size={17}/>{processing ? 'Preparando foto…' : src ? 'Cambiar foto' : 'Subir foto desde el PC'}
         </button>
-        {value && <button type="button" className="remove-photo" onClick={() => { setError(''); onChange('') }}><X size={14}/> Quitar foto</button>}
+        {value && <div className="photo-picker-actions">
+          {src && <button type="button" onClick={() => lastCrop?.result === value
+            ? editPhoto(lastCrop.source, lastCrop.view) : editPhoto(src)}><Crop size={14}/> Ajustar foto</button>}
+          <button type="button" className="remove-photo" onClick={() => changeValue('')}><X size={14}/> Quitar foto</button>
+        </div>}
         <p>JPG, PNG, WebP o AVIF · Hasta 10 MB</p>
       </div>
     </div>
     <details open={Boolean(external && value)}>
       <summary>Usar un enlace de imagen</summary>
       <label>Enlace HTTPS de la foto<input type="url" value={external ? value : ''} placeholder="https://..."
-        onChange={event => { setError(''); onChange(event.target.value) }}/></label>
+        onChange={event => changeValue(event.target.value)}/></label>
     </details>
-    {error && <p role="alert" className="notice">{error}</p>}
+    {editor && <ProfilePhotoCrop source={editor.source} initialView={editor.initialView} onCancel={closeEditor}
+      onApply={(result, view) => {
+        setLastCrop({ source: editor.source, view, result })
+        onChange(result)
+        closeEditor()
+      }}/>}
   </fieldset>
 }
