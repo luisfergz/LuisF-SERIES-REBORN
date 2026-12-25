@@ -350,11 +350,16 @@ function EditorPanel({ title, children }) {
   return <section className="content-editor-panel"><h2>{title}</h2>{children}</section>
 }
 
-function EditorRow({ field, children, stacked = false, onEdit, action = 'Cambiar' }) {
+function editorLabel(field, type) {
+  return field === 'sources' && type === 'pelicula' ? 'Descargas y versiones' : fields[field].label
+}
+
+function EditorRow({ field, type, children, stacked = false, onEdit, action = 'Cambiar' }) {
+  const label = editorLabel(field, type)
   return <div className={`content-editor-row ${stacked ? 'stacked' : ''}`}>
-    <h3>{fields[field].label}</h3>
+    <h3>{label}</h3>
     <div className="content-editor-value">{children ?? <span className="editor-muted">Sin definir</span>}</div>
-    <button type="button" className="editor-change" onClick={() => onEdit(field)} aria-label={field === 'gallery' ? 'Ver álbum de imágenes' : `Cambiar ${fields[field].label.toLowerCase()}`}>{action}</button>
+    <button type="button" className="editor-change" onClick={() => onEdit(field)} aria-label={field === 'gallery' ? 'Ver álbum de imágenes' : `Cambiar ${label.toLowerCase()}`}>{action}</button>
   </div>
 }
 
@@ -377,12 +382,13 @@ function TechnicalSummary({ type, sources }) {
   </div>)}</div>
 }
 
-function SourceSummary({ sources }) {
-  if (!sources.length) return <span className="editor-muted">Sin temporadas ni versiones añadidas</span>
+function SourceSummary({ sources, type }) {
+  if (!sources.length) return <span className="editor-muted">{type === 'pelicula' ? 'Sin descargas añadidas' : 'Sin temporadas ni versiones añadidas'}</span>
   return <div className="editor-source-list">{sources.map((source, index) => <div key={index}>
     <div className="editor-source-summary">
       {sources.length > 1 && source.kind !== 'pelicula' && <strong>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</strong>}
-      <span>{source.kind === 'pelicula' ? 'Película de la serie' : `${source.seasons.length} ${source.seasons.length === 1 ? 'temporada' : 'temporadas'}`}</span>
+      <span>{type === 'pelicula' ? `${source.seasons.length} ${source.seasons.length === 1 ? 'enlace' : 'enlaces'}`
+        : source.kind === 'pelicula' ? 'Película de la serie' : `${source.seasons.length} ${source.seasons.length === 1 ? 'temporada' : 'temporadas'}`}</span>
     </div>
     <div className="editor-season-summary">{source.seasons.map((season, i) => <span key={i} title={season.group || undefined}>{season.label}</span>)}</div>
   </div>)}</div>
@@ -494,7 +500,7 @@ function EditDialog({ type, modal, onChange, onClose, onSave, error, busy, activ
   return <dialog ref={ref} className={`content-edit-dialog ${wide ? 'wide' : ''}`} aria-labelledby={titleId}
     onCancel={event => { event.preventDefault(); requestClose() }}>
     <form onSubmit={gallery ? event => event.preventDefault() : onSave} className="content-edit-form">
-      <header className="content-edit-dialog-heading"><h2 id={titleId}>{gallery ? 'Álbum de imágenes' : `Cambiar ${fields[modal.field].label.toLowerCase()}`}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={requestClose} disabled={busy}><X size={20}/></button></header>
+      <header className="content-edit-dialog-heading"><h2 id={titleId}>{gallery ? 'Álbum de imágenes' : `Cambiar ${editorLabel(modal.field, type).toLowerCase()}`}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={requestClose} disabled={busy}><X size={20}/></button></header>
       <div className="content-edit-dialog-body">
         <fieldset disabled={busy}><ModalField type={type} field={modal.field} value={modal.value} onChange={onChange} uploads={uploads}/></fieldset>
         {error && <p role="alert" className="editor-error">{error}</p>}
@@ -802,8 +808,8 @@ function Editor({ item, position, initialType, onSaved }) {
       <EditorRow field="backdrop" stacked onEdit={open}><ArtworkSummary value={draft.backdrop} label="Imagen de fondo" wide/></EditorRow>
     </EditorPanel>
 
-    <EditorPanel title="Temporadas y versiones">
-      <EditorRow field="sources" stacked onEdit={open}><SourceSummary sources={draft.sources}/></EditorRow>
+    <EditorPanel title={editorLabel('sources', draft.type)}>
+      <EditorRow field="sources" type={draft.type} stacked onEdit={open}><SourceSummary type={draft.type} sources={draft.sources}/></EditorRow>
       <EditorRow field="technical" stacked onEdit={open}>
         <TechnicalSummary type={draft.type} sources={draft.sources}/>
       </EditorRow>

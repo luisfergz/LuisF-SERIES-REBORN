@@ -7,7 +7,7 @@ import { artworkUrl } from '../artwork'
 function seasonLink(season, source) {
   const direct = externalUrl(season.url)
   if (direct) return { href: direct, direct: true }
-  const original = externalUrl(source.source_url)
+  const original = externalUrl(season.source_url || source.source_url)
   if (!original) return { href: '', direct: false }
   const url = new URL(original)
   if (season.anchor) url.hash = season.anchor
@@ -15,7 +15,7 @@ function seasonLink(season, source) {
 }
 
 export default function SeasonCards({ itemId, source, seriesPoster }) {
-  const groups = seasonGroups(source)
+  const groups = seasonGroups(source.entries)
   if (!groups.length) return <p className="text-slate-400">{externalUrl(source.source_url) ? 'Consulta las temporadas en la ficha original.' : 'Aún no se han añadido temporadas.'}</p>
 
   return <div className="season-groups">{groups.map(({ title, entries }) => <div key={title} className="season-group">

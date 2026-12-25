@@ -30,9 +30,55 @@ function seasonNumber(label) {
   return match ? Number(match[1]) : Infinity
 }
 
-export function seasonGroups(source) {
+export function downloadSections(type, sources) {
+  const sections = []
+  const movies = []
+  let movieCount = 0
+  const seasonNumbers = new Set()
+  let hasSeasonPack = false
+  let hasMoviePack = false
+  for (const source of sources) {
+    const entries = seasonEntries(source)
+    const title = source.label && source.label !== 'Ficha original' ? source.label : ''
+    if (type === 'pelicula') {
+      if (entries.length) sections.push({ title: title || 'Descargas', entries, source_url: source.source_url })
+      continue
+    }
+    // Each related film can have multiple download versions.
+    if (source.kind === 'pelicula') {
+      if (entries.length) movieCount++
+      movies.push(...entries.map(entry => ({ ...entry, source_url: source.source_url })))
+      continue
+    }
+    const seasons = []
+    for (const entry of entries) {
+      // Some imported cards were stored among the seasons, including specials.
+      const label = normalize(entry.label)
+      const movieGroup = /^peliculas?$/.test(normalize(entry.group))
+      if (/^peliculas?\b/.test(label) || (movieGroup && !/^especial\b/.test(label))) {
+        movies.push({ ...entry, group: '', source_url: source.source_url })
+        movieCount++
+        if (label === 'peliculas') hasMoviePack = true
+      } else {
+        seasons.push(movieGroup ? { ...entry, group: 'Especiales' } : entry)
+        if (/^temporadas\b|^temporada \d+\s*[-&]/.test(label)) hasSeasonPack = true
+        const number = seasonNumber(label)
+        if (Number.isFinite(number)) seasonNumbers.add(number)
+      }
+    }
+    if (seasons.length || (!entries.length && source.source_url)) {
+      sections.push({ title, entries: seasons, source_url: source.source_url })
+    }
+  }
+  const seasonTitle = seasonNumbers.size === 1 && !hasSeasonPack ? 'Temporada' : 'Temporadas'
+  const movieTitle = movieCount === 1 && !hasMoviePack ? 'Película' : 'Películas'
+  if (movies.length) sections.push({ title: movieTitle, entries: movies })
+  return { sections, seasonTitle, movieTitle: movies.length ? movieTitle : '' }
+}
+
+export function seasonGroups(entries) {
   const groups = new Map()
-  for (const season of seasonEntries(source)) {
+  for (const season of entries) {
     const title = season.group || ''
     if (!groups.has(title)) groups.set(title, [])
     groups.get(title).push(season)

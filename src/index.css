@@ -149,15 +149,15 @@ body:has(.support-notice[open]) { overflow: hidden; }
 .season-card:hover .season-shade, .season-card:focus-within .season-shade { opacity: .15; }
 .admin-season-edit { padding: 14px; border: 1px solid #344155; border-radius: 9px; background: #151f30; }
 .admin-season-edit .artwork-preview { width: 74px; }
-.technical-info { text-align: center; padding: 19px clamp(12px, 3vw, 30px) 22px; background: #090f35; border-top: 3px solid #12d3f4; border-radius: 9px; color: #fff; overflow-wrap: anywhere; }
+.technical-info { overflow-wrap: anywhere; }
 .technical-info > div + div { margin-top: 20px; }
-.technical-info h3 { color: #ff7135; font-size: clamp(21px, 3vw, 26px); font-weight: 800; letter-spacing: -.02em; }
-.technical-info h4 { margin: 12px 0 8px; color: #13d89a; font-size: 21px; font-weight: 750; }
-.technical-info dl { font-weight: 650; font-size: clamp(14px, 1.65vw, 17px); line-height: 1.6; }
-.technical-info dt, .technical-info dd { display: inline; }
-.technical-info dd, .technical-info p { white-space: pre-line; }
-.technical-info p { margin-top: 12px; font-size: 14px; color: #dfebff; }
-.technical-editor h4, .technical-summary strong { color: #40d6a4; font-size: 15px; font-weight: 750; }
+.technical-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; background: #2b374a; border-radius: 8px; border: 1px solid #2b374a; overflow: hidden; }
+.technical-grid > div { padding: 13px; background: #111a2a; overflow-wrap: anywhere; }
+.technical-grid dt { color: #91a0b6; font-size: 12px; margin-bottom: 4px; }
+.technical-grid dd { font-size: 14px; font-weight: 600; color: #e9eef8; }
+.technical-grid dd { white-space: pre-line; }
+@media (max-width: 420px) { .technical-grid { grid-template-columns: 1fr; } }
+.technical-editor h4, .technical-summary strong { color: #e9eef8; font-size: 15px; font-weight: 750; }
 .technical-summary { display: grid; gap: 14px; overflow-wrap: anywhere; }
 .technical-summary p { color: #c8cbd7; font-size: 13px; line-height: 1.6; white-space: pre-line; }
 .technical-inputs { margin-top: 15px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

@@ -1,21 +1,31 @@
-const common = [
-  ['Formato', 'MKV'],
-  ['Calidad', 'WEBRIP'],
+const video = [
   ['Codec', 'x264'],
-  ['Vídeo Bit Rate Promedio', '500 Kb/s'],
-  ['Audio Principal', 'Español Latino AAC 2.0 (128 Kb/s)'],
-  ['Audio Secundario', 'Inglés E-AC3 5.1 (640 Kb/s)'],
+  ['Calidad', 'WEBRIP'],
+  ['Formato', 'MKV'],
+]
+
+const playback = [
   ['Resolución', '1920 x 1080'],
   ['Subtítulos', 'Latino e inglés'],
+  ['Audio Principal', 'Español Latino AAC 2.0 (128 Kb/s)'],
+  ['Audio Secundario', 'Inglés E-AC3 5.1 (640 Kb/s)'],
+  ['Vídeo Bit Rate Promedio', '500 Kb/s'],
 ]
 
 const templates = {
   serie: [
-    ['Tamaño promedio por episodio', '115 Megas'], ...common,
-    ['Duración', '23 minutos por episodio'], ['Temporadas', '2'], ['Episodios', '52/52'],
+    ...video,
+    ['Duración', '23 minutos por episodio'],
+    ['Episodios', '52/52'],
+    ['Temporadas', '2'],
+    ...playback,
+    ['Tamaño promedio por episodio', '115 Megas'],
   ],
   pelicula: [
-    ['Tamaño promedio', '3,870 Megas'], ...common, ['Duración', '1 hora 30 minutos'],
+    ...video,
+    ['Duración', '1 hora 30 minutos'],
+    ...playback,
+    ['Tamaño promedio', '3,870 Megas'],
   ],
 }
 
