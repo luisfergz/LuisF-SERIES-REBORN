@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, NavLink, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, NavLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Library, House, Tv, Film, Sparkles, ArrowLeft, CheckCircle2, ExternalLink, Eye, ImagePlus, Images, LoaderCircle, Pencil, Plus, Save, Search, ShieldCheck, SquarePen, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
 import { pages } from '../siteSections'
 import { supabase } from '../supabase'
@@ -23,9 +23,9 @@ function imageUrl(value) {
   return value.startsWith('/') && !value.startsWith('//') ? value : externalUrl(value)
 }
 
-function draftFrom(item, position) {
+function draftFrom(item, position, initialType = 'serie') {
   return {
-    title: item?.title || '', type: item?.type || 'serie', genre: item?.genre || 'Animación',
+    title: item?.title || '', type: item?.type || initialType, genre: item?.genre || 'Animación',
     description: item?.description || '', summary: item?.summary || '', tagline: item?.tagline || '',
     poster: item?.poster || '', backdrop: item?.backdrop || '', image_album: item?.image_album || '', featured: item?.featured || false,
     position: item?.position ?? position, note: item?.note || '',
@@ -55,6 +55,14 @@ export function AdminTabs({ onNavigate }) {
       return <NavLink key={key} to={`/admin/apartados/${page.slug}`} onClick={onNavigate}><Icon size={17}/> {page.name}</NavLink>
     })}
   </nav>
+}
+
+export function AddTitleLink({ mode, className = '', onClick }) {
+  if (mode !== 'movies' && mode !== 'series') return null
+  const movie = mode === 'movies'
+  return <Link to={movie ? '/admin/nueva?tipo=pelicula' : '/admin/nueva'} className={`primary-button ${className}`} onClick={onClick}>
+    <Plus size={18}/> {movie ? 'Agregar película' : 'Agregar serie'}
+  </Link>
 }
 
 export function AdminCatalog({ items, catalogReady }) {
@@ -419,8 +427,8 @@ function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, u
   </dialog>
 }
 
-function Editor({ item, position, onSaved }) {
-  const [draft, setDraft] = useState(() => draftFrom(item, position))
+function Editor({ item, position, initialType, onSaved }) {
+  const [draft, setDraft] = useState(() => draftFrom(item, position, initialType))
   const [modal, setModal] = useState(null)
   const [importOpen, setImportOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -684,7 +692,7 @@ function Editor({ item, position, onSaved }) {
 
   return <div className="content-wrap page-content admin-page content-editor">
     <Link to="/admin" className="editor-back"><ArrowLeft size={17}/> Volver al panel</Link>
-    <div className="content-editor-heading"><span className="editor-heading-icon"><SquarePen size={22}/></span><div><h1>{item ? 'Editar contenido' : 'Agregar contenido'}</h1>{item && <p>{draft.title}</p>}</div>{item && <Link to={`/${draft.type === 'pelicula' ? 'peliculas' : 'series'}/${item.id}`} className="editor-view-link"><ExternalLink size={16}/> Ver ficha</Link>}</div>
+    <div className="content-editor-heading"><span className="editor-heading-icon"><SquarePen size={22}/></span><div><h1>{item ? 'Editar contenido' : draft.type === 'pelicula' ? 'Agregar película' : 'Agregar contenido'}</h1>{item && <p>{draft.title}</p>}</div>{item && <Link to={`/${draft.type === 'pelicula' ? 'peliculas' : 'series'}/${item.id}`} className="editor-view-link"><ExternalLink size={16}/> Ver ficha</Link>}</div>
 
     <EditorPanel title="Información general">
       <div className="metadata-import-bar">
@@ -728,9 +736,11 @@ function Editor({ item, position, onSaved }) {
 
 export function AdminEditor({ items, catalogReady, onSaved }) {
   const { id } = useParams()
+  const [params] = useSearchParams()
+  const initialType = !id && params.get('tipo') === 'pelicula' ? 'pelicula' : 'serie'
   const item = id ? items.find(entry => entry.id === id) : null
   if (!catalogReady) return <div className="empty-state">Cargando catálogo...</div>
   if (id && !item) return <div className="empty-state"><h1>Contenido no encontrado</h1><Link to="/admin" className="primary-button">Volver al panel</Link></div>
   const position = Math.min(0, ...items.map(entry => entry.position)) - 1
-  return <Editor key={id || 'new'} item={item} position={position} onSaved={onSaved}/>
+  return <Editor key={id || `new-${initialType}`} initialType={initialType} item={item} position={position} onSaved={onSaved}/>
 }

@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Image, Layers, ListOrdered, Plus, RotateCcw, Save, Search, ShieldCheck, Type, X } from 'lucide-react'
 import { defaults, eligibleItems, pages, rowSources, sectionProblem, selection } from '../siteSections'
 import { artworkUrl } from '../artwork'
-import { AdminTabs, DiscardDialog } from './Admin'
+import { AddTitleLink, AdminTabs, DiscardDialog } from './Admin'
 
 function move(list, index, step) {
   const copy = [...list]
@@ -157,7 +157,7 @@ function PageForm({ page, site, items }) {
   function guardNavigation(event) {
     if ((!changed && !busy) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     event.preventDefault()
-    if (!busy) setDiscard(event.currentTarget.pathname)
+    if (!busy) setDiscard(event.currentTarget.pathname + event.currentTarget.search)
   }
 
   async function submit(event) {
@@ -184,7 +184,10 @@ function PageForm({ page, site, items }) {
         <h1>Editar {name}</h1>
         <p>{home ? 'Personaliza la portada, las filas de títulos y el bloque de ayuda.' : 'Personaliza el encabezado y elige qué títulos aparecen en este apartado.'}</p>
       </div>
-      <Link to={path} target="_blank" rel="noreferrer" className="secondary-button"><Eye size={17}/> Ver página</Link>
+      <div className="flex flex-wrap gap-3">
+        <AddTitleLink mode={page} onClick={guardNavigation}/>
+        <Link to={path} target="_blank" rel="noreferrer" className="secondary-button"><Eye size={17}/> Ver página</Link>
+      </div>
     </div>
 
     <fieldset disabled={busy}>

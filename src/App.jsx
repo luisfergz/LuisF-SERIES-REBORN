@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, ExternalLink, Film, Flag, House, ListFilter, LogIn, LogOut, Menu, Pencil, Play, Plus, Search, ShieldCheck, Sparkles, Tv, UserRound, X, Youtube } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, ExternalLink, Film, Flag, House, ListFilter, LogIn, LogOut, Menu, Pencil, Play, Search, ShieldCheck, Sparkles, Tv, UserRound, X, Youtube } from 'lucide-react'
 import initialCatalog from './data/catalog.json'
 import { supabase } from './supabase'
 import { saveProfile, signUpWithPhoto, useProfilePhoto } from './profilePhoto'
 import ProfilePhoto, { UserAvatar } from './components/ProfilePhoto'
 import PosterCard from './components/PosterCard'
 import AdSlot, { NativeAd } from './components/AdSlot'
-import { AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
+import { AddTitleLink, AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
 import { eligibleItems, selection } from './siteSections'
 import { useSiteSections } from './useSiteSections'
 import SectionEditor from './components/SectionEditor'
@@ -99,7 +99,7 @@ function CatalogPage({ items, saved, toggle, mode, isAdmin, sections }) {
   if (['series', 'movies', 'new'].includes(mode) && posters.length >= 18) {
     posters.splice(12, 0, <NativeAd key="catalog-native" />)
   }
-  return <div className="content-wrap page-content"><div className="page-intro">{tag && <span className="eyebrow"><span className="live-dot" /> {tag.toUpperCase()}</span>}<h1>{title}</h1>{desc && <p>{desc}</p>}{isAdmin && mode === 'series' && <Link to="/admin/nueva" className="primary-button mt-4"><Plus size={18}/> Agregar serie</Link>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
+  return <div className="content-wrap page-content"><div className="page-intro">{tag && <span className="eyebrow"><span className="live-dot" /> {tag.toUpperCase()}</span>}<h1>{title}</h1>{desc && <p>{desc}</p>}{isAdmin && <AddTitleLink mode={mode} className="mt-4"/>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
     {posters}
   </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
