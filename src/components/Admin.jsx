@@ -8,6 +8,7 @@ import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
 import { changeTechnical, serializeTechnical, sourceType, technicalRows } from '../technicalInfo'
 import { seasonEntries } from '../seasonEntries'
+import { catalogSources } from '../catalogSources'
 import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
 import MetadataImport from './MetadataImport'
@@ -32,7 +33,7 @@ function draftFrom(item, position, initialType = 'serie') {
     description: item?.description || '', summary: item?.summary || '', tagline: item?.tagline || '',
     poster: item?.poster || '', backdrop: item?.backdrop || '', image_album: item?.image_album || '', featured: item?.featured || false,
     position: item?.position ?? position, note: item?.note || '',
-    sources: (item?.sources || []).map(source => ({
+    sources: catalogSources(item).map(source => ({
       ...(source.kind === 'pelicula' && { kind: 'pelicula' }),
       label: source.label || '', source_url: source.source_url || '', technical_text: source.technical_text || '',
       seasons: seasonEntries(source),
@@ -217,7 +218,7 @@ function SeasonEditor({ seasons, onChange, uploads, movie, related }) {
 function TechnicalFields({ source, type, change }) {
   const fields = technicalRows(source, type, true)
   return <div className="technical-editor">
-    <h4>{sourceType(type, source) === 'pelicula' ? 'Película' : 'Temporadas'}</h4>
+    <h4>{sourceType(type, source) === 'pelicula' ? 'Película' : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}</h4>
     <p className="editor-hint">Completa solo los datos que quieras mostrar en la ficha.</p>
     <div className="technical-inputs">{fields.map(({ label, value, example }) =>
       <label key={label}>{label}
@@ -233,6 +234,7 @@ function SourceEditor({ source, type, technicalOnly, index, multiple, change, re
   const movie = sourceType(type, source) === 'pelicula'
   const related = source.kind === 'pelicula'
   const name = related ? source.seasons[0]?.label || 'Película de la serie'
+    : technicalOnly && type === 'serie' && index === 0 ? 'Temporadas'
     : source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`
 
   return <section className="admin-source">
@@ -376,7 +378,7 @@ function TechnicalSummary({ type, sources }) {
     .filter(({ source, rows }) => rows.length || source.technical_text.trim())
   if (!groups.length) return <span className="editor-muted">Sin datos técnicos. Abre el editor para completar la plantilla.</span>
   return <div className="technical-summary">{groups.map(({ source, rows }, i) => <div key={i}>
-    <strong>{sourceType(type, source) === 'pelicula' ? 'Película' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && ` · ${source.seasons[0].label}`}</strong>
+    <strong>{sourceType(type, source) === 'pelicula' ? 'Película' : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && ` · ${source.seasons[0].label}`}</strong>
     {rows.map(row => <p key={row.label}>{row.label}: {row.value}</p>)}
     {source.technical_text.trim() && <p>{source.technical_text.trim()}</p>}
   </div>)}</div>

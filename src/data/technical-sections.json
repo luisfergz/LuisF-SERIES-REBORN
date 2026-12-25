@@ -1,0 +1,215 @@
+{
+  "thm": {
+    "serie": {
+      "Tamaño promedio por episodio": "175 Megas",
+      "Formato": "MKV",
+      "Calidad": "DVD",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "960 Kb/s",
+      "Audio Principal": "Español Latino ACC 2.0 (125 Kb/s)",
+      "Resolución": "640 x 480",
+      "Subtítulos": "Ninguno",
+      "Duración": "23 minutos por episodio aprox.",
+      "Temporadas": "3",
+      "Episodios": "42/52"
+    },
+    "pelicula": {
+      "Tamaño promedio": "600 Megas",
+      "Formato": "MKV",
+      "Calidad": "DVD-RIP",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "1,700 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (128 Kb/s)",
+      "Resolución": "640 x 480, 1280 X 720",
+      "Subtítulos": "Ninguno",
+      "Duración": "1 hora 8 minutos"
+    }
+  },
+  "ivz": {
+    "serie": {
+      "Tamaño promedio por episodio": "160 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB RIP",
+      "Codec": "x265",
+      "Vídeo Bit Rate Promedio": "1,500 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (196 Kb/s)",
+      "Audio Secundario": "Inglés AC3 2.0 (192.0 Kb/s)",
+      "Resolución": "1440 x 1080",
+      "Subtítulos": "Inglés",
+      "Duración": "12 minutos por episodio aprox.",
+      "Temporadas": "2",
+      "Episodios": "27/27"
+    },
+    "pelicula": {
+      "Tamaño promedio": "1,890 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB RIP",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "2,500 Kb/s",
+      "Audio Principal": "Español Latino AC3 5.1 (640.0 Kb/s)",
+      "Audio Secundario": "Inglés E-AC3 5.1 (640.0 Kb/s)",
+      "Resolución": "1920 x 1080",
+      "Subtítulos": "Latino-Inglés",
+      "Duración": "1 hora 30 minutos"
+    }
+  },
+  "lgs": {
+    "serie": {
+      "Tamaño promedio por episodio": "115 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEBRIP",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "500 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (128 Kb/s)",
+      "Resolución": "640 x 480",
+      "Subtítulos": "Ninguno",
+      "Duración": "23 minutos por episodio aprox.",
+      "Temporadas": "2",
+      "Episodios": "52/52"
+    },
+    "pelicula": {
+      "Tamaño promedio": "3,870 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB DL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "5,360 Kb/s",
+      "Audio Principal": "Español Latino AC3 2.0 (320.0 Kb/s)",
+      "Audio Secundario": "Inglés E-AC3 5.1 (640.0 Kb/s)",
+      "Resolución": "1920 x 1080",
+      "Subtítulos": "Latino-Inglés",
+      "Duración": "1 hora 30 minutos"
+    }
+  },
+  "tnytns": {
+    "serie": {
+      "Tamaño promedio por episodio": "100 Megas",
+      "Formato": "MKV",
+      "Calidad": "DVD",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "450 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (128.0 Kb/s)",
+      "Resolución": "624 x 464",
+      "Subtítulos": "Forzados",
+      "Duración": "23 minutos por episodio aprox.",
+      "Temporadas": "3",
+      "Episodios": "98/100"
+    },
+    "pelicula": {
+      "Tamaño promedio": "1,490 Megas",
+      "Formato": "MKV",
+      "Calidad": "DVD",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "2,297 Kb/s",
+      "Audio Principal": "Español Latino AC3 2.0 (192.0 Kb/s)",
+      "Audio Secundario": "Inglés AC3 2.0 (192.0 Kb/s)",
+      "Resolución": "720 x 540",
+      "Subtítulos": "Español",
+      "Duración": "1 hora 19 minutos"
+    },
+    "especiales": {
+      "Tamaño promedio por episodio": "750 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEBDL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "2,159 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (192.0 Kb/s)",
+      "Resolución": "[ 720 x 540 ], [ 640 x 480 ]",
+      "Subtítulos": "Forzados",
+      "Duración": "45 minutos por episodio aprox."
+    }
+  },
+  "mual": {
+    "serie": {
+      "Tamaño promedio por episodio": "500 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB-DL",
+      "Codec": "x265",
+      "Vídeo Bit Rate Promedio": "3000 Kb/s",
+      "Audio Principal": "Español Latino AC3 2.0 (384 Kb/s)",
+      "Resolución": "1920 x 1080",
+      "Subtítulos": "Ninguno",
+      "Duración": "23 minutos por episodio aprox.",
+      "Temporadas": "3",
+      "Episodios": "52/52"
+    },
+    "pelicula": {
+      "Tamaño promedio": "1,790 Megas",
+      "Formato": "MKV",
+      "Calidad": "DVD-RIP",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "3,000 Kb/s",
+      "Audio Principal": "Español Latino AAC 5.1 (320.0 Kb/s)",
+      "Audio Secundario": "Inglés AAC 5.1 (320.0 Kb/s)",
+      "Resolución": "960 x 720",
+      "Subtítulos": "Ninguno",
+      "Duración": "1 hora 10 minutos"
+    }
+  },
+  "robchick": {
+    "serie": {
+      "Formato": "MP4",
+      "Codec": "x264",
+      "Audio Principal": "Español Latino 2.0",
+      "Subtítulos": "Ninguno",
+      "Duración": "minutos por episodio aprox.",
+      "Temporadas": "3"
+    },
+    "especiales": {
+      "Formato": "mp4",
+      "Codec": "x264",
+      "Audio Principal": "Español Latino 2.0",
+      "Subtítulos": "Ninguno"
+    }
+  },
+  "drwtgr": {
+    "serie": {
+      "Tamaño promedio por episodio": "200 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB-DL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "1200 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (HE-AAC)",
+      "Resolución": "1280 x 720",
+      "Subtítulos": "Ninguno",
+      "Duración": "22 minutos por episodio aprox.",
+      "Temporadas": "3",
+      "Episodios": "36/36"
+    },
+    "pelicula": {
+      "Tamaño promedio": "2,080 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB-DL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "4,024 Kb/s",
+      "Audio Principal": "Inglés AAC 2.0 (156.0 Kb/s)",
+      "Resolución": "1280 x 720",
+      "Subtítulos": "Forzados Latino",
+      "Duración": "1 hora 11 minutos"
+    }
+  },
+  "c4tdg": {
+    "serie": {
+      "Tamaño promedio por episodio": "600 Megas",
+      "Formato": "MKV",
+      "Calidad": "WEB-DL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "3200 Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (320 Kb/s)",
+      "Resolución": "1440 x 1080",
+      "Subtítulos": "Ninguno",
+      "Duración": "24 minutos por episodio aprox.",
+      "Temporadas": "4",
+      "Episodios": "68/68"
+    },
+    "especiales": {
+      "Formato": "MKV",
+      "Calidad": "WEB-DL",
+      "Codec": "x264",
+      "Vídeo Bit Rate Promedio": "Variable Kb/s",
+      "Audio Principal": "Español Latino AAC 2.0 (320.0 Kb/s)",
+      "Resolución": "1440 x 1080",
+      "Subtítulos": "Ninguno",
+      "Duración": "Variable"
+    }
+  }
+}

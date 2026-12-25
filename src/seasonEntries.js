@@ -47,6 +47,7 @@ export function downloadSections(type, sources) {
     // Each related film can have multiple download versions.
     if (source.kind === 'pelicula') {
       if (entries.length) movieCount++
+      if (entries.some(entry => normalize(entry.label) === 'peliculas')) hasMoviePack = true
       movies.push(...entries.map(entry => ({ ...entry, source_url: source.source_url })))
       continue
     }

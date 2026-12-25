@@ -14,6 +14,7 @@ import { useSiteSections } from './useSiteSections'
 import SectionEditor from './components/SectionEditor'
 import SeasonCards from './components/SeasonCards'
 import { downloadSections } from './seasonEntries'
+import { catalogSources } from './catalogSources'
 import { sourceType, technicalRows } from './technicalInfo'
 import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
@@ -134,10 +135,11 @@ function TechnicalInfo({ type, sources, seasonTitle }) {
     <h3 className="mb-3 text-lg font-bold">Información técnica</h3>
     {groups.map(({ source, rows, extra }, index) => {
       const movie = sourceType(type, source) === 'pelicula'
-      const title = source.kind === 'pelicula' ? multipleMovies && source.seasons[0]?.label
-        : source.label !== 'Ficha original' && source.label
+      const title = movie ? multipleMovies && source.seasons[0]?.label : source.label
+      const heading = movie ? 'Película' : title === 'Especiales' ? title : seasonTitle
+      const suffix = title && title !== 'Ficha original' && title !== heading ? ` · ${title}` : ''
       return <div key={index}>
-        {type === 'serie' && (groups.length > 1 || source.kind === 'pelicula') && <h4 className="mb-2 font-semibold text-slate-200">{movie ? 'Película' : seasonTitle}{title && ` · ${title}`}</h4>}
+        {type === 'serie' && (groups.length > 1 || source.kind === 'pelicula') && <h4 className="mb-2 font-semibold text-slate-200">{heading}{suffix}</h4>}
         {rows.length > 0 && <dl className="technical-grid">{rows.map(({ label, value }) => <div key={label}>
           <dt>{label}</dt><dd>{value.trim()}</dd>
         </div>)}</dl>}
@@ -156,7 +158,7 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   }, [catalogReady, itemId])
   if (!item && !catalogReady) return <div className="empty-state">Cargando contenido...</div>
   if (!item) return <div className="content-wrap page-content empty-state"><h1>Título no encontrado</h1><Link to="/series" className="primary-button">Volver al catálogo</Link></div>
-  const sources = item.sources || []
+  const sources = catalogSources(item)
   const { sections: cards, seasonTitle, movieTitle } = downloadSections(item.type, sources)
   const seriesHeading = movieTitle
     ? cards.length > 1 ? `${seasonTitle} y ${movieTitle.toLowerCase()}` : movieTitle
