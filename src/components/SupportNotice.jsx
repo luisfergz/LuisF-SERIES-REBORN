@@ -88,7 +88,7 @@ export default function SupportNotice({ children }) {
       <h1 id="support-heading">Desactiva tu bloqueador de anuncios</h1>
       <p id="support-description">Los anuncios nos ayudan a mantener activa la página.</p>
       <div className="support-site"><Globe size={16}/> {window.location.hostname}</div>
-      <p>Abre el icono de tu bloqueador junto a la barra de direcciones y permite los anuncios solo para este sitio.</p>
+      <p>Permite los anuncios en esta página para continuar.</p>
       <p className="support-auto">El aviso se cerrará automáticamente al detectar el cambio.</p>
     </dialog>}
   </AdsEnabled.Provider>
