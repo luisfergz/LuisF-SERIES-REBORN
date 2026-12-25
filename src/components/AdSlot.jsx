@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { AdsEnabled } from './SupportNotice'
 import { adScript, frameOrigin, hasFrameOrigin, nativeScript, publisherOrigin } from '../adsterra'
 
 const zones = {
@@ -11,10 +12,11 @@ const zones = {
 const bannerPath = import.meta.env.VITE_ADSTERRA_SCRIPT_PATH?.trim() || '/{key}/invoke.js'
 
 function AdFrame({ zone, width, height, frameUrl, frameRef }) {
+  const enabled = useContext(AdsEnabled)
   return (
     <aside aria-label="Publicidad" className={`ad-slot ad-slot--${zone} flex`}>
       <span className="ad-label">PUBLICIDAD</span>
-      {frameUrl ? <iframe ref={frameRef} title={`Publicidad ${zone}`} src={frameUrl} width={width} height={height} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
+      {frameUrl ? <iframe key={enabled ? 'active' : 'waiting'} ref={frameRef} title={`Publicidad ${zone}`} src={enabled ? frameUrl : undefined} width={width} height={height} loading="lazy" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerPolicy="strict-origin-when-cross-origin" />
         : <div className="ad-placeholder" style={{ minHeight: zone === 'detail' ? 110 : 62 }}>Espacio publicitario</div>}
     </aside>
   )
