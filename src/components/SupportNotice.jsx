@@ -1,15 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Globe, RefreshCw, ShieldAlert, X } from 'lucide-react'
+import { Globe, RefreshCw, ShieldAlert } from 'lucide-react'
 import { frameOrigin, publisherOrigin } from '../adsterra'
-
-const dismissedKey = 'lfs:publicidad:aviso-cerrado'
-let dismissed = false
-
-function alreadyDismissed() {
-  try { return dismissed || sessionStorage.getItem(dismissedKey) === '1' }
-  catch { return dismissed }
-}
 
 function hidden(element) {
   const style = getComputedStyle(element)
@@ -19,7 +11,7 @@ function hidden(element) {
 // Check cosmetic filtering locally. An empty ad or a slow connection alone is inconclusive.
 function filteredOnPage() {
   const probe = document.createElement('div')
-  probe.className = 'adsbox ad-banner adsbygoogle pub_300x250'
+  probe.className = 'ad-slot adsbox ad-banner adsbygoogle pub_300x250'
   probe.setAttribute('aria-hidden', 'true')
   probe.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none;z-index:-1'
   document.body.append(probe)
@@ -28,68 +20,59 @@ function filteredOnPage() {
   return filtered
 }
 
-export default function SupportNotice() {
+const checkSite = publisherOrigin && window.location.origin === publisherOrigin
+
+function adsBlocked() {
+  if (filteredOnPage()) return true
+  // The responsive design intentionally hides the mobile banner on very small screens.
+  const frames = document.querySelectorAll('.ad-slot iframe')
+  return [...frames].some(frame => frame.width !== '100%' && window.innerWidth >= 320 && hidden(frame))
+}
+
+export default function SupportNotice({ children }) {
   const { pathname } = useLocation()
-  const dialog = useRef(null)
-  const [reason, setReason] = useState('')
+  const [access, setAccess] = useState(checkSite ? 'checking' : 'allowed')
 
   useEffect(() => {
-    if (alreadyDismissed() || (publisherOrigin && location.origin !== publisherOrigin)) return
-    let failedFrame = null
-    let timer
+    if (!checkSite || access === 'blocked') return
+
     function check() {
-      if (alreadyDismissed() || !navigator.onLine || document.hidden || document.querySelector('dialog[open]')) return
-      const frames = [...document.querySelectorAll('.ad-slot iframe')]
-      if (!frames.length) return
-      const concealed = frames.some(frame => frame.width !== '100%' && window.innerWidth >= 320 && hidden(frame))
-      if (concealed || filteredOnPage()) setReason('blocked')
-      else if (failedFrame?.isConnected) setReason('unavailable')
+      if (document.hidden) return
+      setAccess(adsBlocked() ? 'blocked' : 'allowed')
     }
-    function schedule() {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(check, 1800)
-    }
+
     function handleFailure(event) {
       if (event.data?.type !== 'ad-script-error' || (event.origin !== 'null' && event.origin !== frameOrigin)) return
-      const frame = [...document.querySelectorAll('.ad-slot iframe')].find(node => node.contentWindow === event.source)
-      if (!frame) return
-      failedFrame = frame
-      schedule()
+      const frames = document.querySelectorAll('.ad-slot iframe')
+      // A provider outage by itself must not lock everyone out.
+      if ([...frames].some(frame => frame.contentWindow === event.source)) check()
     }
+
+    // Check before mounting the site, then recheck once for filters applied after loading.
+    const timer = window.setTimeout(check, access === 'checking' ? 250 : 1800)
     window.addEventListener('message', handleFailure)
-    document.addEventListener('visibilitychange', schedule)
-    schedule()
+    window.addEventListener('pageshow', check)
+    document.addEventListener('visibilitychange', check)
     return () => {
-      window.removeEventListener('message', handleFailure)
-      document.removeEventListener('visibilitychange', schedule)
       window.clearTimeout(timer)
-      setReason('')
+      window.removeEventListener('message', handleFailure)
+      window.removeEventListener('pageshow', check)
+      document.removeEventListener('visibilitychange', check)
     }
-  }, [pathname])
+  }, [access, pathname])
 
-  useEffect(() => {
-    if (!reason) return
-    const modal = dialog.current
-    modal.showModal()
-    return () => modal.close()
-  }, [reason])
+  if (access === 'allowed') return children
+  if (access === 'checking') return <div className="support-screen" role="status">Comprobando la publicidad…</div>
 
-  function dismiss() {
-    dismissed = true
-    try { sessionStorage.setItem(dismissedKey, '1') } catch { /* Keep the choice in memory. */ }
-    setReason('')
-  }
-
-  if (!reason) return null
-  return <dialog className="support-notice" ref={dialog} aria-labelledby="support-heading" aria-describedby="support-description"
-    onCancel={event => { event.preventDefault(); dismiss() }}>
-    <button type="button" className="icon-button" aria-label="Cerrar aviso" onClick={dismiss}><X size={18}/></button>
-    <span className="support-icon"><ShieldAlert size={28}/></span>
-    <h2 id="support-heading">{reason === 'blocked' ? 'Desactiva tu bloqueador de anuncios' : '¿Usas un bloqueador de anuncios?'}</h2>
-    <p id="support-description">La publicidad nos ayuda a mantener LuisFSeries Plus gratis. Si usas AdBlock, uBlock Origin o Brave Shields, permite los anuncios solo en este sitio.</p>
-    <div className="support-site"><Globe size={16}/> {location.hostname}</div>
-    <p>Haz clic en el icono del bloqueador junto a la barra de direcciones, desactívalo para este sitio y recarga la página.</p>
-    <button type="button" className="primary-button" onClick={() => window.location.reload()}><RefreshCw size={17}/> Recargar página</button>
-    <button type="button" className="support-continue" onClick={dismiss}>Seguir navegando</button>
-  </dialog>
+  // Render the notice instead of mounting the site behind a dismissible overlay.
+  return <main className="support-screen">
+    <section className="support-notice" role="dialog" aria-modal="true" aria-labelledby="support-heading" aria-describedby="support-description">
+      <span className="support-icon"><ShieldAlert size={28}/></span>
+      <h1 id="support-heading">Desactiva tu bloqueador de anuncios</h1>
+      <p id="support-description">Para entrar a LuisFSeries Plus, permite los anuncios en este sitio. La publicidad nos ayuda a mantener el catálogo gratis.</p>
+      <div className="support-site"><Globe size={16}/> {window.location.hostname}</div>
+      <p>Abre el icono de AdBlock, uBlock Origin o Brave Shields junto a la barra de direcciones. Desactiva el bloqueo solo para este sitio y recarga la página.</p>
+      <button type="button" className="primary-button" onClick={() => window.location.reload()}><RefreshCw size={17}/> Recargar página</button>
+    </section>
+  </main>
 }
