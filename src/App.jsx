@@ -3,9 +3,11 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams, useS
 import { ArrowLeft, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, CircleHelp, Clapperboard, ExternalLink, Film, Flag, House, ListFilter, LogIn, LogOut, Menu, Pencil, Play, Plus, Search, ShieldCheck, Sparkles, Tv, UserRound, X, Youtube } from 'lucide-react'
 import initialCatalog from './data/catalog.json'
 import { supabase } from './supabase'
+import { saveProfile, signUpWithPhoto, useProfilePhoto } from './profilePhoto'
+import ProfilePhoto, { UserAvatar } from './components/ProfilePhoto'
 import PosterCard from './components/PosterCard'
 import AdSlot from './components/AdSlot'
-import { AdminCatalog, AdminEditor, AdminGate, externalUrl } from './components/Admin'
+import { AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
 import SeasonCards from './components/SeasonCards'
 import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
@@ -22,20 +24,7 @@ function Logo() {
   return <Link to="/" className="logo" aria-label="LuisFSeries Plus, inicio"><img src="/canal.jpg" alt="" /><span>LuisF<span className="text-brand">Series</span><small>PLUS</small></span></Link>
 }
 
-function avatarUrl(value) {
-  const url = externalUrl(value)
-  return url.startsWith('https://') ? url : ''
-}
-
-function UserAvatar({ url, small = false }) {
-  const [failed, setFailed] = useState(false)
-  useEffect(() => setFailed(false), [url])
-  const src = avatarUrl(url)
-  if (src && !failed) return <img src={src} className={small ? 'account-avatar' : 'profile-avatar'} alt="Avatar de usuario" onError={() => setFailed(true)} />
-  return small ? <UserRound size={18}/> : <span className="profile-avatar-fallback"><UserRound size={34}/></span>
-}
-
-function Header({ session, isAdmin, signOut }) {
+function Header({ session, isAdmin, signOut, photo }) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const navigate = useNavigate()
@@ -46,7 +35,7 @@ function Header({ session, isAdmin, signOut }) {
   return <header className="header"><div className="header-inner"><Logo />
     <nav className="desktop-nav" aria-label="Navegación principal">{navigation.map(([path, name]) => <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>{name}</NavLink>)}{isAdmin && <NavLink to="/admin" className={({ isActive }) => isActive ? 'nav-link active admin-nav-link' : 'nav-link admin-nav-link'}><ShieldCheck size={16}/> Administrar</NavLink>}</nav>
     <form className="header-search" onSubmit={submit}><Search size={17} /><input aria-label="Buscar series y películas" placeholder="Buscar..." value={search} onChange={e => setSearch(e.target.value)} /></form>
-    {session ? <><Link className="account-button" to="/perfil" aria-label="Mi cuenta"><UserAvatar small url={session.user.user_metadata?.avatar_url}/><span className="account-name hidden xl:inline">{session.user.user_metadata?.username || 'Mi cuenta'}</span></Link><button className="icon-button header-signout" onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18}/></button></> : <Link className="account-button" to="/login" aria-label="Iniciar sesión"><UserRound size={18} /><span className="hidden xl:inline">Iniciar sesión</span></Link>}
+    {session ? <><Link className="account-button" to="/perfil" aria-label="Mi cuenta"><UserAvatar small src={photo.src}/><span className="account-name hidden xl:inline">{session.user.user_metadata?.username || 'Mi cuenta'}</span></Link><button className="icon-button header-signout" onClick={signOut} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={18}/></button></> : <Link className="account-button" to="/login" aria-label="Iniciar sesión"><UserRound size={18} /><span className="hidden xl:inline">Iniciar sesión</span></Link>}
     <button className="mobile-menu" aria-expanded={open} aria-label={open ? 'Cerrar menú' : 'Abrir menú'} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button></div>
     {open && <nav className="mobile-nav" aria-label="Navegación móvil"><form onSubmit={submit} className="mobile-search"><Search size={18} /><input placeholder="Buscar en el catálogo" aria-label="Buscar en el catálogo" value={search} onChange={e => setSearch(e.target.value)} /></form>{navigation.map(([path, name, Icon]) => <NavLink key={path} to={path} end={path === '/'} className={({ isActive }) => isActive ? 'active' : ''}><Icon size={19} />{name}</NavLink>)}{isAdmin && <NavLink to="/admin"><ShieldCheck size={19}/> Administrar catálogo</NavLink>}<Link to="/ayuda"><CircleHelp size={19} /> Ayuda</Link>{session && <button className="flex items-center gap-3 px-3 py-2" onClick={signOut}><LogOut size={19}/> Cerrar sesión</button>}</nav>}
   </header>
@@ -136,58 +125,69 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
     </div></div>
 }
 
-function Profile({ session, isAdmin, signOut }) {
+function Profile({ session, isAdmin, signOut, photo }) {
   const [username, setUsername] = useState(session.user.user_metadata?.username || '')
-  const [avatar, setAvatar] = useState(session.user.user_metadata?.avatar_url || '')
+  const [avatar, setAvatar] = useState(null)
+  const [processing, setProcessing] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [busy, setBusy] = useState(false)
   async function save(event) {
     event.preventDefault(); setFeedback(''); setBusy(true)
     try {
-      if (avatar.trim() && !avatarUrl(avatar.trim())) throw new Error('Usa un enlace HTTPS directo de tu avatar.')
-      const { error } = await supabase.auth.updateUser({ data: { username: username.trim(), avatar_url: avatarUrl(avatar.trim()) } })
-      if (error) throw error
+      await saveProfile(session.user, username.trim(), avatar?.trim() ?? null)
+      setAvatar(null)
       setFeedback('Perfil actualizado correctamente.')
     } catch (error) { setFeedback(error.message || 'No se pudo actualizar el perfil.') } finally { setBusy(false) }
   }
-  return <div className="account-page"><div className="form-panel"><div className="flex items-center gap-4"><UserAvatar url={avatar}/><div className="min-w-0"><h1>{session.user.user_metadata?.username || 'Tu cuenta'}</h1><p className="text-slate-400 break-all text-sm">{session.user.email}</p>{isAdmin && <p className="eyebrow text-brand mt-2"><ShieldCheck size={16}/> Administrador</p>}</div></div>
-    <form onSubmit={save} className="space-y-4 mt-6"><label>Nombre de usuario<input maxLength={32} value={username} onChange={e=>setUsername(e.target.value)} placeholder="Tu nombre de usuario" autoComplete="nickname"/></label><label>Avatar<input value={avatar} onChange={e=>setAvatar(e.target.value)} placeholder="https://i.ibb.co/..."/></label><a className="see-all" href="https://imgbb.com/" target="_blank" rel="noreferrer">Subir avatar en ImgBB <ExternalLink size={14}/></a><button type="submit" className="primary-button w-full" disabled={busy}>{busy ? 'Guardando...' : 'Guardar perfil'}</button>{feedback && <p role="status" className="notice">{feedback}</p>}</form>
+  return <div className="account-page"><div className="form-panel"><div className="flex items-center gap-4"><div className="min-w-0"><h1>{session.user.user_metadata?.username || 'Tu cuenta'}</h1><p className="text-slate-400 break-all text-sm">{session.user.email}</p>{isAdmin && <p className="eyebrow text-brand mt-2"><ShieldCheck size={16}/> Administrador</p>}</div></div>
+    <form onSubmit={save} className="space-y-4 mt-6">
+      <label>Nombre de usuario<input maxLength={32} value={username} onChange={e=>setUsername(e.target.value)} placeholder="Tu nombre de usuario" autoComplete="nickname"/></label>
+      <ProfilePhoto value={avatar ?? photo.src} onChange={setAvatar} processing={processing} onProcessing={setProcessing} disabled={busy || photo.loading}/>
+      {photo.loading && <p role="status" className="text-sm text-slate-400">Cargando foto de perfil…</p>}
+      {photo.error && avatar === null && <p role="alert" className="notice">{photo.error}</p>}
+      <button type="submit" className="primary-button w-full" disabled={busy || processing || photo.loading}>{busy ? 'Guardando...' : 'Guardar perfil'}</button>
+      {feedback && <p role="status" className="notice">{feedback}</p>}
+    </form>
     <div className="flex flex-col gap-3 mt-5">{isAdmin && <Link to="/admin" className="primary-button"><ShieldCheck size={18}/> Administrar catálogo</Link>}<Link to="/mi-lista" className="secondary-button">Ver mi lista</Link><Link to="/update-password" className="secondary-button">Establecer o cambiar contraseña</Link><button className="secondary-button" onClick={signOut}><LogOut size={17}/> Cerrar sesión</button></div></div></div>
 }
 
-function Account({ session, isAdmin, authReady, signOut }) {
+function Account({ session, isAdmin, authReady, signOut, photo }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
   const [avatar, setAvatar] = useState('')
+  const [processing, setProcessing] = useState(false)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const mode = ({'/signup':'signup','/forgot-password':'reset','/update-password':'update'})[location.pathname] || 'login'
-  useEffect(() => { setMessage(''); setPassword('') }, [location.pathname])
+  useEffect(() => { setMessage(''); setPassword(''); setAvatar('') }, [location.pathname])
   async function submit(event) {
     event.preventDefault(); if (!supabase) return
     setBusy(true); setMessage('')
     try {
       let response
       if (mode === 'signup') {
-        if (avatar.trim() && !avatarUrl(avatar.trim())) throw new Error('Usa un enlace HTTPS directo de tu avatar.')
-        response = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/login`, data: { username: username.trim(), avatar_url: avatarUrl(avatar.trim()) } } })
+        response = await signUpWithPhoto(email, password, username.trim(), avatar.trim())
       }
       else if (mode === 'reset') response = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/update-password` })
       else if (mode === 'update') response = await supabase.auth.updateUser({ password })
       else response = await supabase.auth.signInWithPassword({ email, password })
       if (response.error) throw response.error
-      if (mode === 'signup' && !response.data.session) setMessage('Revisa tu correo electrónico para confirmar tu cuenta.')
+      if (mode === 'signup' && !response.data.session) {
+        setMessage('Revisa tu correo electrónico para confirmar tu cuenta.' + (response.photoPending ? ' Inicia sesión en este navegador durante las próximas 24 horas para guardar la foto.' : ''))
+      }
       else if (mode === 'reset') setMessage('Si la cuenta existe, recibirás un enlace de recuperación.')
       else navigate(location.state?.from?.startsWith('/admin') ? location.state.from : '/perfil', { replace: true })
     } catch (error) { setMessage(error.message || 'No se pudo completar la solicitud. Intenta de nuevo.') } finally { setBusy(false) }
   }
   if (!authReady) return <div className="empty-state">Cargando tu cuenta...</div>
   if (mode === 'update' && !session) return <div className="account-page"><div className="form-panel"><h1>Establecer contraseña</h1><p className="text-slate-400 mb-4">Inicia sesión o solicita un enlace de recuperación para continuar.</p><Link className="primary-button" to="/forgot-password">Recuperar contraseña</Link></div></div>
-  if (session && mode !== 'update') return <Profile key={session.user.id} session={session} isAdmin={isAdmin} signOut={signOut}/>
-  return <div className="account-page"><div className="form-panel"><LogIn className="text-brand" size={37} /><h1>{{ login: 'Inicia sesión', signup: 'Crea tu cuenta', reset: 'Recupera tu contraseña', update: 'Nueva contraseña' }[mode]}</h1><p className="text-slate-400 mb-5">Accede a tu cuenta de LuisFSeries Plus desde tus dispositivos.</p>{!supabase ? <div className="notice">Las cuentas estarán disponibles al conectar Supabase. Puedes explorar el catálogo y guardar favoritos en este dispositivo.</div> : <form onSubmit={submit} className="space-y-4">{mode === 'signup' && <><label>Nombre de usuario<input maxLength={32} autoComplete="nickname" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Tu nombre de usuario"/></label><label>Avatar (opcional)<input value={avatar} onChange={e=>setAvatar(e.target.value)} placeholder="https://i.ibb.co/..."/></label><a className="see-all" href="https://imgbb.com/" target="_blank" rel="noreferrer">Subir avatar en ImgBB <ExternalLink size={14}/></a></>}{mode !== 'update' && <label>Correo electrónico<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></label>}{mode !== 'reset' && <label>Contraseña<input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}<button type="submit" className="primary-button w-full justify-center" disabled={busy}>{busy ? 'Procesando...' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Registrarme' : mode === 'update' ? 'Guardar contraseña' : 'Enviar enlace'}</button>{message && <p role="status" className="notice">{message}</p>}</form>}<div className="mt-5 flex flex-wrap justify-between gap-3 text-sm"><Link className="text-brand" to={mode === 'login' ? '/signup' : '/login'} state={location.state}>{mode === 'login' ? 'Crear cuenta' : 'Iniciar sesión'}</Link>{mode === 'login' && <Link to="/forgot-password" className="text-slate-400" state={location.state}>Olvidé mi contraseña</Link>}</div></div></div>
+  if (session && mode !== 'update') return <Profile key={session.user.id} session={session} photo={photo} isAdmin={isAdmin} signOut={signOut}/>
+  return <div className="account-page"><div className="form-panel"><LogIn className="text-brand" size={37} /><h1>{{ login: 'Inicia sesión', signup: 'Crea tu cuenta', reset: 'Recupera tu contraseña', update: 'Nueva contraseña' }[mode]}</h1><p className="text-slate-400 mb-5">Accede a tu cuenta de LuisFSeries Plus desde tus dispositivos.</p>{!supabase ? <div className="notice">Las cuentas estarán disponibles al conectar Supabase. Puedes explorar el catálogo y guardar favoritos en este dispositivo.</div> : <form onSubmit={submit} className="space-y-4">{mode === 'signup' && <><label>Nombre de usuario<input maxLength={32} autoComplete="nickname" value={username} onChange={e=>setUsername(e.target.value)} placeholder="Tu nombre de usuario"/></label>
+    <ProfilePhoto value={avatar} onChange={setAvatar} processing={processing} onProcessing={setProcessing} disabled={busy || processing}/>
+  </>}{mode !== 'update' && <label>Correo electrónico<input type="email" required value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" /></label>}{mode !== 'reset' && <label>Contraseña<input type="password" required minLength={6} value={password} onChange={e => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}<button type="submit" className="primary-button w-full justify-center" disabled={busy}>{busy ? 'Procesando...' : mode === 'login' ? 'Entrar' : mode === 'signup' ? 'Registrarme' : mode === 'update' ? 'Guardar contraseña' : 'Enviar enlace'}</button>{message && <p role="status" className="notice">{message}</p>}</form>}<div className="mt-5 flex flex-wrap justify-between gap-3 text-sm"><Link className="text-brand" to={mode === 'login' ? '/signup' : '/login'} state={location.state}>{mode === 'login' ? 'Crear cuenta' : 'Iniciar sesión'}</Link>{mode === 'login' && <Link to="/forgot-password" className="text-slate-400" state={location.state}>Olvidé mi contraseña</Link>}</div></div></div>
 }
 
 function Help({ items, session }) {
@@ -273,6 +273,7 @@ export default function App() {
   async function signOut() { const { error } = await supabase.auth.signOut(); if (error) setNotice('No se pudo cerrar sesión.'); else navigate('/') }
   function onSaved(item) { setItems(previous => [...previous.filter(entry => entry.id !== item.id),item].sort((a,b)=>a.position-b.position || a.id.localeCompare(b.id))); setNotice('Contenido guardado correctamente.') }
   const props = { items, saved, toggle, isAdmin, catalogReady }
+  const photo = useProfilePhoto(session?.user)
   const gate = { session, authReady, roleReady, isAdmin }
-  return <div className="site"><Header session={session} isAdmin={isAdmin} signOut={signOut} /><main><Routes><Route path="/" element={<Home {...props} />} /><Route path="/series" element={<CatalogPage {...props} mode="series" />} /><Route path="/peliculas" element={<CatalogPage {...props} mode="movies" />} /><Route path="/novedades" element={<CatalogPage {...props} mode="new" />} /><Route path="/mi-lista" element={<CatalogPage {...props} mode="list" />} /><Route path="/buscar" element={<CatalogPage {...props} mode="search" />} /><Route path="/series/:id" element={<Detail {...props} />} /><Route path="/peliculas/:id" element={<Detail {...props} />} />{['/login', '/signup', '/forgot-password', '/update-password', '/perfil'].map(path => <Route key={path} path={path} element={<Account session={session} isAdmin={isAdmin} authReady={authReady} signOut={signOut} />} />)}<Route path="/admin" element={<AdminGate {...gate}><AdminCatalog items={items} catalogReady={catalogReady}/></AdminGate>}/><Route path="/admin/nueva" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/admin/editar/:id" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/ayuda" element={<Help items={items} session={session} />} /><Route path="*" element={<div className="page-content empty-state"><h1>Página no encontrada</h1><Link className="primary-button" to="/">Volver al inicio</Link></div>} /></Routes></main><Footer />{notice && <div role="status" className="toast">{notice}<button aria-label="Cerrar aviso" onClick={() => setNotice('')}><X size={18} /></button></div>}</div>
+  return <div className="site"><Header photo={photo} session={session} isAdmin={isAdmin} signOut={signOut} /><main><Routes><Route path="/" element={<Home {...props} />} /><Route path="/series" element={<CatalogPage {...props} mode="series" />} /><Route path="/peliculas" element={<CatalogPage {...props} mode="movies" />} /><Route path="/novedades" element={<CatalogPage {...props} mode="new" />} /><Route path="/mi-lista" element={<CatalogPage {...props} mode="list" />} /><Route path="/buscar" element={<CatalogPage {...props} mode="search" />} /><Route path="/series/:id" element={<Detail {...props} />} /><Route path="/peliculas/:id" element={<Detail {...props} />} />{['/login', '/signup', '/forgot-password', '/update-password', '/perfil'].map(path => <Route key={path} path={path} element={<Account photo={photo} session={session} isAdmin={isAdmin} authReady={authReady} signOut={signOut} />} />)}<Route path="/admin" element={<AdminGate {...gate}><AdminCatalog items={items} catalogReady={catalogReady}/></AdminGate>}/><Route path="/admin/nueva" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/admin/editar/:id" element={<AdminGate {...gate}><AdminEditor items={items} catalogReady={catalogReady} session={session} onSaved={onSaved}/></AdminGate>}/><Route path="/ayuda" element={<Help items={items} session={session} />} /><Route path="*" element={<div className="page-content empty-state"><h1>Página no encontrada</h1><Link className="primary-button" to="/">Volver al inicio</Link></div>} /></Routes></main><Footer />{notice && <div role="status" className="toast">{notice}<button aria-label="Cerrar aviso" onClick={() => setNotice('')}><X size={18} /></button></div>}</div>
 }

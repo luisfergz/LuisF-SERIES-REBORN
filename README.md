@@ -30,6 +30,12 @@ La colección incluida en `src/data/catalog.json` permite navegar, buscar, filtr
 
 El catálogo público se leerá desde Supabase. El servicio también gestiona el registro, inicio y recuperación de sesión, favoritos por cuenta y reportes de enlaces. Las políticas RLS protegen los favoritos de otros usuarios y permiten que un visitante autenticado envíe sus propios reportes. Consulta los reportes en el Table Editor de Supabase. La clave de servicio debe permanecer fuera del frontend.
 
+### Fotos de perfil
+
+Ejecuta `supabase/profile-photos.sql` una vez en el SQL Editor del proyecto. Crea el espacio privado `profile-photos` y limita cada cuenta autenticada a su propio archivo `avatar.webp`.
+
+En el registro y en Mi perfil se pueden elegir fotos JPG, PNG, WebP o AVIF de hasta 10 MB. El navegador genera una vista previa cuadrada y guarda una copia WebP de hasta 320 × 320 píxeles. Si el registro requiere confirmar el correo, la foto se conserva temporalmente en el navegador de registro para subirla al iniciar sesión en las siguientes 24 horas. También se admiten enlaces HTTPS.
+
 ## Administración del catálogo
 
 Ejecuta `supabase/admin.sql` después del esquema para habilitar el panel `/admin` y las políticas de edición. Ejecuta `supabase/image-albums.sql`, `supabase/catalog-artwork.sql` y, a continuación, `supabase/imported-artwork.sql` para asociar automáticamente las imágenes y sus créditos a los álbumes internos del catálogo. El propietario del proyecto puede conceder acceso a una cuenta de Supabase Auth existente desde SQL Editor:
