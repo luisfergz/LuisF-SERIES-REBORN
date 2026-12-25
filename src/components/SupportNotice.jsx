@@ -6,17 +6,21 @@ import { frameOrigin, publisherOrigin } from '../adsterra'
 export const AdsEnabled = createContext(true)
 
 const memes = [
-  { image: 'gato-con-botas', alt: 'El Gato con Botas con ojos de súplica', caption: '¿Me haces un favorcito?' },
-  { image: 'bob-esponja', alt: 'Bob Esponja de rodillas con las manos juntas', caption: '¡Por favor, amigo!' },
-  { image: 'eddie-brock', alt: 'Eddie Brock suplicando: «Señor, nunca te he pedido nada, pero…»' },
+  { image: 'por-favor-amigo.png', alt: 'Un hombre suplicando: «Por favor, amigo…»' },
+  { image: 'kevin-hart.jpg', alt: 'Kevin Hart con las manos juntas', caption: '¿Y si te digo porfa?', portrait: true },
+  { image: 'llorando.jpg', alt: 'Un hombre al borde del llanto', caption: 'Ni mi ex me bloqueó tanto' },
+  { image: 'homero.jpg', alt: 'Homero suplicando frente al sofá', caption: '¡Te lo pido de rodillas!' },
+  { image: 'gato-con-botas.jpg', alt: 'El Gato con Botas con ojos de súplica', caption: '¿Me haces un favorcito?' },
+  { image: 'bob-esponja.jpg', alt: 'Bob Esponja de rodillas con las manos juntas', caption: '¡Por favor, amigo!' },
+  { image: 'eddie-brock.jpg', alt: 'Eddie Brock suplicando: «Señor, nunca te he pedido nada, pero…»' },
 ]
 
 function SupportMeme() {
   const [meme, setMeme] = useState(() => memes[Math.floor(Math.random() * memes.length)])
   if (!meme) return <span className="support-icon"><ShieldAlert size={28}/></span>
 
-  return <figure className="support-meme">
-    <img src={`/memes/${meme.image}.jpg`} alt={meme.alt} onError={() => setMeme(null)}/>
+  return <figure className={meme.portrait ? 'support-meme support-meme--portrait' : 'support-meme'}>
+    <img src={`/memes/${meme.image}`} alt={meme.alt} onError={() => setMeme(null)}/>
     {meme.caption && <figcaption>{meme.caption}</figcaption>}
   </figure>
 }

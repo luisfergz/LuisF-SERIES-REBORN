@@ -61,6 +61,8 @@ body:has(.support-notice[open]) { overflow: hidden; }
 .support-meme img { display: block; max-height: 32dvh; }
 .support-meme:has(figcaption) { width: 100%; aspect-ratio: 5 / 3; max-height: 32dvh; }
 .support-meme:has(figcaption) img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.support-meme.support-meme--portrait { width: min(100%, 32dvh); aspect-ratio: 1; }
+.support-meme--portrait figcaption { font-size: clamp(16px, 2.6dvh, 23px); }
 .support-meme figcaption { position: absolute; inset: auto 0 0; padding: 24px 6px 9px; background: linear-gradient(transparent, #0009); text-align: center; color: white; text-transform: uppercase; font: 900 clamp(18px, 5vw, 27px)/1.12 Impact, 'Arial Narrow', sans-serif; -webkit-text-stroke: .12em black; paint-order: stroke fill; text-shadow: 0 2px 3px black; }
 .support-notice h1 { margin: 17px 0 10px; font-size: clamp(21px, 5vw, 25px); line-height: 1.22; letter-spacing: -.03em; font-weight: 800; }
 .support-notice p { color: #c2cfe1; line-height: 1.6; font-size: 14px; }
