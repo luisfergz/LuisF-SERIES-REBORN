@@ -6,7 +6,7 @@ import { supabase } from './supabase'
 import { saveProfile, signUpWithPhoto, useProfilePhoto } from './profilePhoto'
 import ProfilePhoto, { UserAvatar } from './components/ProfilePhoto'
 import PosterCard from './components/PosterCard'
-import AdSlot from './components/AdSlot'
+import AdSlot, { NativeAd } from './components/AdSlot'
 import { AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
 import SeasonCards from './components/SeasonCards'
 import ArtworkCredits from './components/ArtworkCredits'
@@ -68,7 +68,15 @@ function Row({ title, subtitle, items, saved, toggle, more = '/series' }) {
 
 function Home({ items, saved, toggle }) {
   const series = items.filter(item => item.type === 'serie')
-  return <><Hero items={items} saved={saved} toggle={toggle} /><div className="content-wrap home-content"><AdSlot /><Row title="Últimas series" subtitle="Tus series favoritas, de vuelta en el catálogo." items={series} saved={saved} toggle={toggle} /><Row title="Películas populares" items={items.filter(item => item.type === 'pelicula')} saved={saved} toggle={toggle} more="/peliculas" /><Row title="Clásicos que no pasan de moda" items={series.filter(item => ['rgsw', 'ctcd1', 'jy', 'c4tdg', 'ivz', 'drb4ll', 'knd-1', 'lmdr'].includes(item.id))} saved={saved} toggle={toggle} /><AdSlot zone="catalog" desktopOnly /><Row title="Anime" items={series.filter(item => item.genre === 'Anime')} saved={saved} toggle={toggle} /><div className="help-strip"><div className="help-icon"><CircleHelp size={25} /></div><div><h3>¿Necesitas ayuda?</h3><p>Consulta el reproductor recomendado y reporta enlaces que no funcionan.</p></div><Link to="/ayuda" className="secondary-button">Ir a ayuda <ArrowRight size={17} /></Link></div></div></>
+  return <><Hero items={items} saved={saved} toggle={toggle} /><div className="content-wrap home-content">
+    <AdSlot />
+    <Row title="Últimas series" subtitle="Tus series favoritas, de vuelta en el catálogo." items={series} saved={saved} toggle={toggle} />
+    <Row title="Películas populares" items={items.filter(item => item.type === 'pelicula')} saved={saved} toggle={toggle} more="/peliculas" />
+    <Row title="Clásicos que no pasan de moda" items={series.filter(item => ['rgsw', 'ctcd1', 'jy', 'c4tdg', 'ivz', 'drb4ll', 'knd-1', 'lmdr'].includes(item.id))} saved={saved} toggle={toggle} />
+    <NativeAd />
+    <Row title="Anime" items={series.filter(item => item.genre === 'Anime')} saved={saved} toggle={toggle} />
+    <div className="help-strip"><div className="help-icon"><CircleHelp size={25} /></div><div><h3>¿Necesitas ayuda?</h3><p>Consulta el reproductor recomendado y reporta enlaces que no funcionan.</p></div><Link to="/ayuda" className="secondary-button">Ir a ayuda <ArrowRight size={17} /></Link></div>
+  </div></>
 }
 
 function CatalogPage({ items, saved, toggle, mode, isAdmin }) {
@@ -82,7 +90,13 @@ function CatalogPage({ items, saved, toggle, mode, isAdmin }) {
   function update(key, value) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next, { replace: true }) }
   const title = { series: 'Todas las series', movies: 'Películas', list: 'Mi lista', search: 'Buscar', new: 'Novedades' }[mode]
   const desc = { series: 'Encuentra tus clásicos, animación, anime y más.', movies: 'Explora el catálogo de películas.', list: 'Guarda tus títulos favoritos y vuelve a ellos en cualquier momento.', search: 'Encuentra lo que quieres ver.', new: 'Descubre lo último que se ha incorporado al catálogo.' }[mode]
-  return <div className="content-wrap page-content"><div className="page-intro"><span className="eyebrow"><span className="live-dot" /> LUISFSERIES PLUS</span><h1>{title}</h1><p>{desc}</p>{isAdmin && mode === 'series' && <Link to="/admin/nueva" className="primary-button mt-4"><Plus size={18}/> Agregar serie</Link>}</div><AdSlot zone="catalog" /><div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">{visible.map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)}</div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
+  const posters = visible.map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)
+  if (['series', 'movies', 'new'].includes(mode) && posters.length >= 18) {
+    posters.splice(12, 0, <NativeAd key="catalog-native" />)
+  }
+  return <div className="content-wrap page-content"><div className="page-intro"><span className="eyebrow"><span className="live-dot" /> LUISFSERIES PLUS</span><h1>{title}</h1><p>{desc}</p>{isAdmin && mode === 'series' && <Link to="/admin/nueva" className="primary-button mt-4"><Plus size={18}/> Agregar serie</Link>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
+    {posters}
+  </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
 
 function Detail({ items, saved, toggle, isAdmin, catalogReady }) {

@@ -89,6 +89,10 @@ Configura estas variables en `.env` o en las variables de tu plataforma de aloja
 | `VITE_ADSTERRA_CATALOG_KEY` | Banner de catálogo 468×60 |
 | `VITE_ADSTERRA_DETAIL_KEY` | Banner de ficha 300×250 |
 | `VITE_ADSTERRA_MOBILE_KEY` | Banner móvil 320×50 |
+| `VITE_ADSTERRA_NATIVE_KEY` | Identificador público del banner nativo, tomado de `container-…` |
+| `VITE_ADSTERRA_NATIVE_SCRIPT_PATH` | Ruta del script nativo, con `{key}` en lugar del identificador |
+
+En portada se usa el bloque nativo entre secciones. En los catálogos de series, películas y novedades aparece después de 12 carátulas cuando hay al menos 18 resultados. El bloque se carga al aproximarse a la pantalla y conserva la etiqueta «PUBLICIDAD». Para actualizar los códigos de Adsterra, compara las cinco unidades activas de **Websites → Get code** con el dominio y las rutas de `netlify.toml`. Publica de nuevo si cambian. Las estadísticas de Adsterra permiten agrupar los resultados por unidad con **Statistics → Placement**.
 
 Las claves se obtienen del campo `key` del código iframe del proveedor. Los anuncios se cargan en iframes aislados cuando las variables están presentes. Sin credenciales se muestran espacios reservados. Comprueba el renderizado, el dominio de cada script y la aprobación de las zonas en Adsterra antes de activar la monetización.
 

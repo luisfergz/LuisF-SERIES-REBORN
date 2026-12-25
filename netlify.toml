@@ -16,6 +16,8 @@
   VITE_ADSTERRA_HOST = "bancadeltempoidea.org"
   VITE_ADSTERRA_SITE = "luisfseriesplus.netlify.app"
   VITE_ADSTERRA_SCRIPT_PATH = "/22/{key}"
+  VITE_ADSTERRA_NATIVE_KEY = "8bb6916e9bec4563af4e5723b72c8a74"
+  VITE_ADSTERRA_NATIVE_SCRIPT_PATH = "/21/{key}"
 
 [[redirects]]
   from = "/*"
