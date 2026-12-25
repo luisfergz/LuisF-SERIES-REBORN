@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { defaults, pages } from './siteSections'
+import { defaults, pages, updatedHome } from './siteSections'
 import { supabase } from './supabase'
 
 const endpoint = '/.netlify/functions/site-sections'
@@ -35,5 +35,6 @@ export function useSiteSections() {
   }
 
   const sections = Object.fromEntries(Object.keys(pages).map(key => [key, entries?.[key]?.value ?? defaults[key]]))
+  sections.home = updatedHome(sections.home)
   return { sections, publish, ready: Boolean(entries), error: entries === false, retry() { setEntries(null); setAttempt(n => n + 1) } }
 }

@@ -6,16 +6,17 @@ import { artworkOptions, metadataOptions } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
 import ArtworkVariantGrid from './ArtworkVariantGrid'
 
-async function fetchMetadata(url, signal) {
+async function fetchMetadata(url, signal, type, selectedId) {
   const { data } = await supabase.auth.getSession()
   if (!data.session) throw new Error('Inicia sesión para importar datos.')
   const response = await fetch('/.netlify/functions/imdb-metadata', {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url }),
+    body: JSON.stringify({ url, type, selectedId }),
     signal,
   })
   const result = await response.json().catch(() => null)
+  if (response.ok && result?.choices?.length) return result
   if (!response.ok || !result?.title) throw new Error(result?.error || 'No se pudo consultar la ficha en este momento.')
   return result
 }
@@ -59,6 +60,7 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
   const titleId = useId()
   const [url, setUrl] = useState('')
   const [metadata, setMetadata] = useState(null)
+  const [choices, setChoices] = useState([])
   const [selected, setSelected] = useState([])
   const [imageSelections, setImageSelections] = useState({})
   const [pickerKey, setPickerKey] = useState('')
@@ -80,15 +82,17 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
   function updateUrl(value) {
     setUrl(value)
     setMetadata(null)
+    setChoices([])
     setSelected([])
     setImageSelections({})
     setPickerKey('')
     setLookupError('')
   }
 
-  async function search(value) {
+  async function search(value, selectedId) {
     if (controller.current || busy) return
-    updateUrl(value.trim())
+    if (!selectedId) updateUrl(value.trim())
+    else setLookupError('')
     if (!parseImdbId(value)) {
       setLookupError('Pega un enlace de IMDb como https://www.imdb.com/title/tt0108684/.')
       return
@@ -97,7 +101,12 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
     controller.current = request
     setLoading(true)
     try {
-      const result = await fetchMetadata(value, request.signal)
+      const result = await fetchMetadata(value, request.signal, draft.type, selectedId)
+      if (result.choices) {
+        setChoices(result.choices)
+        return
+      }
+      setChoices([])
       setMetadata(result)
       setSelected([...metadataOptions(draft, result, existing), ...artworkOptions(draft, result)]
         .filter(option => option.selected && !option.unchanged).map(option => option.key))
@@ -154,6 +163,18 @@ export default function MetadataImport({ draft, existing, busy, activity, error,
         </form>
         <p className="editor-hint">Consulta datos en Wikidata y Wikipedia e imágenes en Fanart.tv, TVmaze y Wikimedia Commons.</p>
         {lookupError && <p role="alert" className="editor-error">{lookupError}</p>}
+        {choices.length > 0 && <section className="metadata-choices" aria-label="Coincidencias de IMDb">
+          <h3>¿Qué ficha quieres importar?</h3>
+          <p className="editor-hint">Varias fichas comparten este enlace. Revisa el título, el año y la descripción.</p>
+          {choices.map(choice => <div key={choice.id}>
+            <div>
+              <strong>{choice.title}{choice.year && ` (${choice.year})`}</strong>
+              <p>{choice.type === 'pelicula' ? 'Película' : 'Serie'} · <a target="_blank" rel="noreferrer" href={`https://www.wikidata.org/wiki/${choice.id}`}>{choice.id} <ExternalLink size={12}/></a></p>
+              {choice.description && <p>{choice.description}</p>}
+            </div>
+            <button type="button" disabled={disabled} className="editor-upload-button" onClick={() => search(url, choice.id)}>Elegir ficha</button>
+          </div>)}
+        </section>}
         {loading && <p className="editor-progress" role="status"><LoaderCircle size={16} className="animate-spin"/> Buscando la ficha y los datos disponibles…</p>}
         {metadata && <div className="metadata-result">
           <div className="metadata-result-heading">

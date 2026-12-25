@@ -5,16 +5,34 @@ export const pages = {
   new: { name: 'Novedades', path: '/novedades', slug: 'novedades' },
 }
 
+export const automaticRows = {
+  recentSeries: 'Últimas series', recentMovies: 'Últimas películas', recent: 'Recién agregados',
+  views: 'Lo más visto', downloads: 'Lo más descargado',
+}
+
+export const rowDestinations = {
+  ...Object.fromEntries(Object.values(pages).filter(p => p.path !== '/').map(p => [p.path, p.name])),
+  '/novedades?sort=views': 'Lo más visto',
+  '/novedades?sort=downloads': 'Lo más descargado',
+}
+
+export const defaultDestination = {
+  series: '/series', movies: '/peliculas', recentSeries: '/series', recentMovies: '/peliculas',
+  recent: '/novedades', views: '/novedades?sort=views', downloads: '/novedades?sort=downloads',
+}
+
 const initialRow = (title, source, subtitle = '') => ({
-  title, subtitle, source, ids: [], visible: true, more: source === 'movies' ? '/peliculas' : '/series',
+  title, subtitle, source, ids: [], visible: true, more: defaultDestination[source] || '/series',
 })
 
 export const defaults = {
   home: {
-    label: 'Inicio', tag: 'Destacada', source: 'featured', ids: [],
+    label: 'Inicio', tag: 'Destacada', source: 'popular', ids: [], layoutVersion: 2,
     rows: [
-      initialRow('Últimas series', 'series', 'Tus series favoritas, de vuelta en el catálogo.'),
-      initialRow('Películas populares', 'movies'),
+      initialRow('Últimas series', 'recentSeries'),
+      initialRow('Últimas películas', 'recentMovies'),
+      initialRow('Lo más visto', 'views', 'Las fichas más visitadas de series y películas.'),
+      initialRow('Lo más descargado', 'downloads', 'Según los clics en los enlaces de descarga.'),
       initialRow('Clásicos que no pasan de moda', 'classics'),
       initialRow('Anime', 'anime'),
     ],
@@ -30,7 +48,7 @@ function catalogDefaults(label, title, description) {
 }
 
 export const rowSources = {
-  series: 'Series', movies: 'Películas', classics: 'Clásicos', anime: 'Anime', catalog: 'Todo el catálogo',
+  series: 'Series', movies: 'Películas', ...automaticRows, classics: 'Clásicos', anime: 'Anime', catalog: 'Todo el catálogo',
 }
 const classics = ['rgsw', 'ctcd1', 'jy', 'c4tdg', 'ivz', 'drb4ll', 'knd-1', 'lmdr']
 
@@ -40,8 +58,46 @@ export function eligibleItems(items, page) {
   return items
 }
 
+// Las portadas guardadas antes de las filas automáticas conservan sus textos y selecciones manuales.
+export function updatedHome(home) {
+  if (home.layoutVersion === 2) return home
+  const rows = home.rows.map(row => {
+    if (row.source === 'series' && row.title === 'Últimas series') return { ...row, source: 'recentSeries' }
+    if (row.source === 'movies' && row.title === 'Películas populares') return { ...row, title: 'Últimas películas', source: 'recentMovies' }
+    return row
+  })
+  for (const row of defaults.home.rows.filter(row => Object.hasOwn(automaticRows, row.source))) {
+    if (rows.length < 12 && !rows.some(old => old.source === row.source || old.title === row.title)) rows.push(row)
+  }
+  return { ...home, rows, layoutVersion: 2, source: home.source === 'featured' ? 'popular' : home.source }
+}
+
+export function newestFirst(a, b) {
+  return (b.addedAt || 0) - (a.addedAt || 0) || a.position - b.position
+}
+
+export function byPopularity(metric) {
+  return (a, b) => (b[metric] || 0) - (a[metric] || 0) || newestFirst(a, b)
+}
+
+function popularSlides(items) {
+  const sorted = [...items].sort((a, b) => (b.views || 0) - (a.views || 0)
+    || Number(b.featured && !!b.backdrop) - Number(a.featured && !!a.backdrop) || newestFirst(a, b))
+  const slides = sorted.slice(0, 6)
+  // Keep the six leaders and include both formats when one dominates the ranking.
+  const other = sorted.find(item => item.type !== slides[0]?.type)
+  if (other && !slides.includes(other)) slides.push(other)
+  return slides
+}
+
 export function selection(items, config) {
   switch (config.source) {
+    case 'popular': return popularSlides(items)
+    case 'recent': return [...items].sort(newestFirst)
+    case 'recentSeries': return eligibleItems(items, 'series').sort(newestFirst)
+    case 'recentMovies': return eligibleItems(items, 'movies').sort(newestFirst)
+    case 'views':
+    case 'downloads': return items.filter(item => item[config.source] > 0).sort(byPopularity(config.source))
     case 'manual': {
       const byId = new Map(items.map(item => [item.id, item]))
       return config.ids.map(id => byId.get(id)).filter(Boolean)
@@ -71,11 +127,11 @@ export function sectionProblem(page, value) {
     if (!validSelection(value, ['catalog'], 500)) return 'Elige entre 1 y 500 títulos o usa el catálogo automático.'
     return ''
   }
-  if (!validSelection(value, ['featured'], 20)) return 'Selecciona entre 1 y 20 títulos para la portada o usa las destacadas.'
+  if (!validSelection(value, ['featured', 'popular'], 20)) return 'Selecciona entre 1 y 20 títulos para la portada o usa las destacadas.'
   if (!Array.isArray(value.rows) || value.rows.length > 12) return 'Puedes tener hasta 12 filas.'
   for (const [index, row] of value.rows.entries()) {
     if (!row || !validText(row.title, 90) || !validText(row.subtitle, 200, true) || typeof row.visible !== 'boolean'
-      || !Object.values(pages).some(p => p.path === row.more && p.path !== '/')
+      || !Object.hasOwn(rowDestinations, row.more)
       || !validSelection(row, Object.keys(rowSources), 6)) return `Revisa la fila ${index + 1}. Escribe un título y, si la selección es manual, elige entre 1 y 6 fichas.`
   }
   const help = value.help

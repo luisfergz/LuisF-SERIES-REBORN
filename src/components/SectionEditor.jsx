@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Image, Layers, ListOrdered, Plus, RotateCcw, Save, Search, ShieldCheck, Type, X } from 'lucide-react'
-import { defaults, eligibleItems, pages, rowSources, sectionProblem, selection } from '../siteSections'
+import { defaults, eligibleItems, pages, rowSources, rowDestinations, defaultDestination, sectionProblem, selection } from '../siteSections'
 import { artworkUrl } from '../artwork'
 import { AddTitleLink, AdminTabs, DiscardDialog } from './Admin'
 
@@ -37,10 +37,10 @@ function ItemName({ item, id }) {
 
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
-function Picker({ config, items, sources, limit, update }) {
+function Picker({ config, items, sources, limit, update, recent = false }) {
   const [query, setQuery] = useState('')
   const manual = config.source === 'manual'
-  const selected = selection(items, config).slice(0, limit)
+  const selected = selection(items, recent && !manual ? { source: 'recent' } : config).slice(0, limit)
   const search = normalize(query.trim())
   const selectedIds = new Set(config.ids)
   const candidates = manual ? items.filter(item => !selectedIds.has(item.id) && normalize(item.title).includes(search)) : []
@@ -49,7 +49,7 @@ function Picker({ config, items, sources, limit, update }) {
 
   return <div className="section-picker">
     <label className="section-field">Selección de títulos
-      <select value={config.source} onChange={e => update({ source: e.target.value })}>
+      <select value={config.source} onChange={e => update({ source: e.target.value, ...(config.more && defaultDestination[e.target.value] ? { more: defaultDestination[e.target.value] } : {}) })}>
         {Object.entries(sources).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         <option value="manual">Elegir y ordenar manualmente</option>
       </select>
@@ -112,7 +112,7 @@ function HomeRows({ rows, items, onChange }) {
         <TextField label="Subtítulo" optional max={200} value={row.subtitle} onChange={subtitle => patch(i, { subtitle })}/>
         <label className="section-field">Destino de «Ver todo»
           <select value={row.more} onChange={e => patch(i, { more: e.target.value })}>
-            {Object.values(pages).filter(p => p.path !== '/').map(p => <option key={p.path} value={p.path}>{p.name}</option>)}
+            {Object.entries(rowDestinations).map(([path, name]) => <option key={path} value={path}>{name}</option>)}
           </select>
         </label>
         <Picker config={row} items={items} sources={rowSources} limit={6} update={changes => patch(i, changes)}/>
@@ -202,8 +202,9 @@ function PageForm({ page, site, items }) {
         </>}
       </Panel>
       <Panel icon={home ? Image : ListOrdered} title={home ? 'Carrusel de portada' : 'Contenido y orden'}>
-        <Picker config={draft} items={eligibleItems(items, page)} limit={home ? 20 : 500}
-          sources={home ? { featured: 'Automática · Destacadas con fondo' } : { catalog: 'Automática · Orden del catálogo' }} update={change}/>
+        {home && draft.source === 'popular' && <p className="section-hint">La portada automática muestra los seis títulos con más visitas. Si faltan visitas, se completa con destacadas y títulos recientes. Si los seis son del mismo tipo, se añade el primero del otro tipo disponible.</p>}
+        <Picker config={draft} recent={page === 'new'} items={eligibleItems(items, page)} limit={home ? 20 : 500}
+          sources={home ? { popular: 'Automática · Más vistos (mínimo 6)', featured: 'Automática · Destacadas con fondo' } : page === 'new' ? { catalog: 'Automática · Series y películas más recientes' } : { catalog: 'Automática · Orden del catálogo' }} update={change}/>
       </Panel>
       {home && <>
         <Panel icon={Layers} title="Filas de Inicio">

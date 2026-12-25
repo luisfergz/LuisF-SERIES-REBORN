@@ -160,29 +160,52 @@ async function wikipediaDescription(entity, signal) {
   }
 }
 
-async function lookupEntity(imdbId, signal) {
+async function lookupEntity(imdbId, signal, preferredType, selectedId) {
   // Lookup uses the exact public external identifier, never the input URL.
   const query = `SELECT DISTINCT ?item ?type WHERE {
     ?item wdt:P345 "${imdbId}".
     { ?item wdt:P31/wdt:P279* wd:Q5398426. BIND("serie" AS ?type) }
     UNION
     { ?item wdt:P31/wdt:P279* wd:Q11424. BIND("pelicula" AS ?type) }
-  } LIMIT 5`
+  } LIMIT 12`
   const result = await getJson('https://query.wikidata.org/sparql', { query, format: 'json' }, signal)
   const matches = (result.results?.bindings || []).map(row => ({
     id: row.item?.value?.match(/\/entity\/(Q\d+)$/)?.[1],
     type: row.type?.value,
   })).filter(row => row.id && ['serie', 'pelicula'].includes(row.type))
   if (!matches.length) throw new MetadataError('No se encontró una película o serie asociada a este enlace en Wikidata.', 404)
-  if (new Set(matches.map(row => row.id)).size > 1) throw new MetadataError('El identificador tiene más de una ficha en Wikidata. Comprueba el enlace.', 409)
-  const { id, type } = matches.find(row => row.type === 'serie') || matches[0]
+  const ids = [...new Set(matches.map(row => row.id))]
   const response = await getJson(wikidataApi, {
-    action: 'wbgetentities', ids: id, props: 'labels|descriptions|claims|sitelinks',
-    languages: 'es|en', sitefilter: 'eswiki|enwiki', format: 'json',
+    action: 'wbgetentities', ids: ids.join('|'), props: 'labels|descriptions|claims|sitelinks',
+    languages: 'es|en', sitefilter: 'eswiki|enwiki', redirects: 'yes', format: 'json',
   }, signal)
-  const entity = response.entities?.[id]
-  if (!entity || !values(entity, 'P345').includes(imdbId)) throw new MetadataError('Wikidata todavía no ha confirmado el identificador de esta ficha.', 404)
-  return { id, type, entity }
+
+  // The index can still point to old or merged records. Verify each live claim.
+  const candidates = new Map()
+  for (const row of matches) {
+    const entity = response.entities?.[row.id]
+    if (!entity || !values(entity, 'P345').includes(imdbId)) continue
+    const id = entity.id || row.id
+    if (!/^Q\d+$/.test(id)) continue
+    if (!candidates.has(id) || row.type === (preferredType || 'serie')) {
+      candidates.set(id, { id, type: row.type, entity })
+    }
+  }
+  if (selectedId) {
+    if (!candidates.has(selectedId)) throw new MetadataError('La ficha elegida ya no coincide con ese enlace. Vuelve a buscar.', 400)
+    return candidates.get(selectedId)
+  }
+  const verified = [...candidates.values()]
+  if (!verified.length) throw new MetadataError('Wikidata aún no confirma el identificador de esta ficha.', 404)
+  if (verified.length === 1) return verified[0]
+  const preferred = verified.filter(entry => entry.type === preferredType)
+  if (preferred.length === 1) return preferred[0]
+  const choices = (preferred.length ? preferred : verified).map(({ id, type, entity }) => ({
+    id, type, title: entityTitle(entity) || id, year: releaseYear(entity, type),
+    description: localized(entity.descriptions).slice(0, 300),
+  }))
+  choices.sort((a, b) => (Number(a.year) || Infinity) - (Number(b.year) || Infinity))
+  return { choices }
 }
 
 function entityTitle(entity) {
@@ -208,7 +231,7 @@ export async function lookupFieldArtwork(type, imdbId, kind, signal) {
   let image = fanart[field] || tvmaze[field] || null
   if (!title || (field === 'poster' && !image)) {
     try {
-      const match = await lookupEntity(imdbId, AbortSignal.any([signal, AbortSignal.timeout(6500)]))
+      const match = await lookupEntity(imdbId, AbortSignal.any([signal, AbortSignal.timeout(6500)]), type)
       if (match.type === type) {
         title ||= entityTitle(match.entity)
         if (field === 'poster' && !image) image = await commonsPoster(match.entity, getJson, signal)
@@ -220,22 +243,26 @@ export async function lookupFieldArtwork(type, imdbId, kind, signal) {
     partial: partial || Boolean(tvmaze.partial) || fanart.status === 'unconfigured' }
 }
 
-export async function lookupWikidataMetadata(input) {
+export async function lookupWikidataMetadata(input, preferredType, selectedId) {
+  if (selectedId != null && (typeof selectedId !== 'string' || !/^Q[1-9]\d{0,17}$/.test(selectedId))) {
+    throw new MetadataError('Selecciona una ficha válida.', 400)
+  }
   const imdbId = parseImdbId(input)
   if (!imdbId) throw new MetadataError('Pega un enlace de una película o serie de IMDb válido.', 400)
   const signal = AbortSignal.timeout(20000)
   const entitySignal = process.env.FANART_API_KEY?.trim() ? AbortSignal.any([signal, AbortSignal.timeout(8500)]) : signal
   let match
   try {
-    match = await lookupEntity(imdbId, entitySignal)
+    match = await lookupEntity(imdbId, entitySignal, preferredType, selectedId)
   } catch (error) {
-    if (error.status === 409) throw error
+    if (selectedId) throw error
     const fallback = await lookupFanartMetadata(imdbId, signal).catch(() => null)
     if (fallback) return fallback
     // If the artwork provider has no matching title, keep the full metadata lookup available.
     if (!entitySignal.aborted || signal.aborted) throw error
-    match = await lookupEntity(imdbId, signal)
+    match = await lookupEntity(imdbId, signal, preferredType, selectedId)
   }
+  if (match.choices) return { imdbId, choices: match.choices }
   const { id, type, entity } = match
 
   const genreIds = entityIds(entity, 'P136')

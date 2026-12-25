@@ -685,7 +685,7 @@ function Editor({ item, position, initialType, onSaved }) {
         if (!existing.data) throw saveError
         data = existing.data
       }
-      onSaved(data)
+      await onSaved(data, true)
       navigate('/admin', { replace: true })
     })
   }

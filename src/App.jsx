@@ -8,7 +8,8 @@ import ProfilePhoto, { UserAvatar } from './components/ProfilePhoto'
 import PosterCard from './components/PosterCard'
 import AdSlot, { NativeAd } from './components/AdSlot'
 import { AddTitleLink, AdminCatalog, AdminEditor, AdminGate } from './components/Admin'
-import { eligibleItems, selection } from './siteSections'
+import { eligibleItems, selection, byPopularity, newestFirst } from './siteSections'
+import { recordActivity, useCatalogActivity } from './catalogActivity'
 import { useSiteSections } from './useSiteSections'
 import SectionEditor from './components/SectionEditor'
 import SeasonCards from './components/SeasonCards'
@@ -58,13 +59,21 @@ function Hero({ slides, tag, saved, toggle }) {
   return <section className="hero" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false) }}>
     <img className="hero-art" src={artworkUrl(item.backdrop || item.poster)} alt="" fetchPriority="high"/><div className="hero-overlay" />
     <div className="hero-content"><div className="eyebrow"><span className="live-dot" /> {tag && `${tag.toUpperCase()} · `}{item.genre.toUpperCase()}</div><h1>{item.title}</h1><p className="hero-tagline">{item.tagline}</p>{item.summary ? <p className="hero-description">{item.summary}</p> : <MarkdownContent className="hero-description" text={item.description}/>} <div className="flex flex-wrap items-center gap-3 mt-7"><Link className="primary-button" to={path}><Play size={19} fill="currentColor" /> {item.type === 'pelicula' ? 'Ver película' : 'Ver serie'}</Link><button className="secondary-button" onClick={() => toggle(item.id)}>{saved.includes(item.id) ? <Check size={19} /> : <Bookmark size={19} />}{saved.includes(item.id) ? 'En mi lista' : 'Mi lista'}</button></div></div>
-    {slides.length > 1 && <div className="hero-controls"><button onClick={() => setCurrent((current + slides.length - 1) % slides.length)} aria-label="Anterior"><ChevronLeft size={20} /></button><div className="hero-dots">{slides.map((slide, index) => <button key={slide.id} aria-label={`Mostrar ${slide.title}`} aria-pressed={current % slides.length === index} className={current % slides.length === index ? 'selected' : ''} onClick={() => setCurrent(index)} />)}</div><button onClick={() => setCurrent((current + 1) % slides.length)} aria-label="Siguiente"><ChevronRight size={20} /></button></div>}
+    {slides.length > 1 && <div className="hero-controls"><span className="hero-count">{current % slides.length + 1} / {slides.length}</span><button onClick={() => setCurrent((current + slides.length - 1) % slides.length)} aria-label="Anterior"><ChevronLeft size={20} /></button><div className="hero-dots">{slides.map((slide, index) => <button key={slide.id} aria-label={`Mostrar ${slide.title}`} aria-pressed={current % slides.length === index} className={current % slides.length === index ? 'selected' : ''} onClick={() => setCurrent(index)} />)}</div><button onClick={() => setCurrent((current + 1) % slides.length)} aria-label="Siguiente"><ChevronRight size={20} /></button></div>}
   </section>
 }
 
-function Row({ title, subtitle, items, saved, toggle, more = '/series' }) {
-  if (!items.length) return null
-  return <section className="content-section"><div className="section-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><Link to={more} className="see-all">Ver todo <ArrowRight size={16} /></Link></div><div className="poster-grid">{items.slice(0, 6).map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)}</div></section>
+function Row({ title, subtitle, source, items, saved, toggle, more = '/series' }) {
+  if (!items.length && !['views', 'downloads', 'recentMovies'].includes(source)) return null
+  return <section className="content-section">
+    <div className="section-heading">
+      <div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>
+      {items.length > 0 && <Link to={more} className="see-all">Ver todo <ArrowRight size={16} /></Link>}
+    </div>
+    {items.length ? <div className="poster-grid">
+      {items.slice(0, 6).map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)}
+    </div> : <p className="row-empty">{source === 'recentMovies' ? 'Aquí aparecerán las próximas películas que se agreguen.' : 'El ranking aparecerá cuando haya actividad.'}</p>}
+  </section>
 }
 
 function Home({ items, saved, toggle, sections }) {
@@ -72,7 +81,7 @@ function Home({ items, saved, toggle, sections }) {
   const rows = home.rows.filter(row => row.visible)
   const renderRow = (row, index) => <Row key={index} {...row} items={selection(items, row)} saved={saved} toggle={toggle} />
   const { help } = home
-  return <><Hero slides={selection(items, home)} tag={home.tag} saved={saved} toggle={toggle} /><div className="content-wrap home-content">
+  return <><Hero slides={selection(items, home)} tag={home.source === 'popular' && home.tag === 'Destacada' ? 'En portada' : home.tag} saved={saved} toggle={toggle} /><div className="content-wrap home-content">
     <AdSlot />
     {rows.slice(0, 3).map(renderRow)}
     <NativeAd />
@@ -85,28 +94,41 @@ function CatalogPage({ items, saved, toggle, mode, isAdmin, sections }) {
   const [params, setParams] = useSearchParams()
   const query = params.get('q') || ''
   const genre = params.get('genre') || 'Todos'
-  const sort = params.get('sort') || 'catalog'
   const page = sections[mode]
+  const recent = mode === 'new' && page.source !== 'manual'
+  const sort = params.get('sort') || (recent ? 'recent' : 'catalog')
+  const ranked = sort === 'views' || sort === 'downloads'
   const tag = page?.tag ?? 'LUISFSERIES PLUS'
-  const available = page ? selection(eligibleItems(items, mode), page)
+  const available = ranked && mode === 'new' ? items : page ? selection(eligibleItems(items, mode), page)
     : mode === 'list' ? items.filter(item => saved.includes(item.id)) : items
   const genres = ['Todos', ...new Set(available.map(item => item.genre))]
-  const visible = available.filter(item => (genre === 'Todos' || item.genre === genre) && normalize(`${item.title} ${item.genre} ${item.description}`).includes(normalize(query))).sort((a, b) => sort === 'az' ? a.title.localeCompare(b.title, 'es') : sort === 'za' ? b.title.localeCompare(a.title, 'es') : page?.source === 'manual' ? 0 : a.position - b.position)
+  const visible = available.filter(item =>
+    (!ranked || item[sort] > 0) && (genre === 'Todos' || item.genre === genre)
+    && normalize(`${item.title} ${item.genre} ${item.description}`).includes(normalize(query)))
+  if (ranked) visible.sort(byPopularity(sort))
+  else if (sort === 'recent') visible.sort(newestFirst)
+  else if (sort === 'az') visible.sort((a, b) => a.title.localeCompare(b.title, 'es'))
+  else if (sort === 'za') visible.sort((a, b) => b.title.localeCompare(a.title, 'es'))
+  else if (page?.source !== 'manual') visible.sort((a, b) => a.position - b.position)
   function update(key, value) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); setParams(next, { replace: true }) }
-  const title = page?.title ?? { list: 'Mi lista', search: 'Buscar' }[mode]
-  const desc = page?.description ?? { list: 'Guarda tus títulos favoritos y vuelve a ellos en cualquier momento.', search: 'Encuentra lo que quieres ver.' }[mode]
+  const title = ranked && mode === 'new' ? (sort === 'views' ? 'Lo más visto' : 'Lo más descargado') : page?.title ?? { list: 'Mi lista', search: 'Buscar' }[mode]
+  const desc = ranked && mode === 'new' ? (sort === 'views' ? 'Según las visitas a las fichas.' : 'Según los clics en los enlaces de descarga.') : page?.description ?? { list: 'Guarda tus títulos favoritos y vuelve a ellos en cualquier momento.', search: 'Encuentra lo que quieres ver.' }[mode]
   const posters = visible.map(item => <PosterCard key={item.id} item={item} saved={saved.includes(item.id)} onToggle={toggle} />)
   if (['series', 'movies', 'new'].includes(mode) && posters.length >= 18) {
     posters.splice(12, 0, <NativeAd key="catalog-native" />)
   }
-  return <div className="content-wrap page-content"><div className="page-intro">{tag && <span className="eyebrow"><span className="live-dot" /> {tag.toUpperCase()}</span>}<h1>{title}</h1>{desc && <p>{desc}</p>}{isAdmin && <AddTitleLink mode={mode} className="mt-4"/>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">Orden del catálogo</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
+  return <div className="content-wrap page-content"><div className="page-intro">{tag && <span className="eyebrow"><span className="live-dot" /> {tag.toUpperCase()}</span>}<h1>{title}</h1>{desc && <p>{desc}</p>}{isAdmin && <AddTitleLink mode={mode} className="mt-4"/>}</div>{visible.length > 0 && <AdSlot zone="catalog" key={mode} />}<div className="catalog-toolbar"><div className="catalog-search"><Search size={19} /><input aria-label="Buscar título" placeholder="Buscar por título..." value={query} onChange={e => update('q', e.target.value)} />{query && <button aria-label="Limpiar búsqueda" onClick={() => update('q', '')}><X size={17} /></button>}</div><div className="sort-control"><ListFilter size={18} /><select value={sort} onChange={e => update('sort', e.target.value)} aria-label="Ordenar catálogo"><option value="catalog">{page?.source === 'manual' ? 'Orden seleccionado' : 'Orden del catálogo'}</option><option value="recent">Más recientes</option><option value="views">Más vistos</option><option value="downloads">Más descargados</option><option value="az">A-Z</option><option value="za">Z-A</option></select></div></div><div className="filter-row">{genres.map(g => <button key={g} className={`filter-chip ${genre === g ? 'active' : ''}`} onClick={() => update('genre', g)}>{g}</button>)}</div><p className="result-count">{visible.length} {visible.length === 1 ? 'título' : 'títulos'}</p>{visible.length ? <div className="poster-grid">
     {posters}
-  </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
+  </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{ranked ? 'Todavía no hay actividad que coincida con los filtros.' : mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{!ranked && mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
 
 function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   const { id } = useParams()
   const item = items.find(entry => entry.id === id)
+  const itemId = item?.id
+  useEffect(() => {
+    if (catalogReady && itemId) recordActivity(itemId, 'views')
+  }, [catalogReady, itemId])
   if (!item && !catalogReady) return <div className="empty-state">Cargando contenido...</div>
   if (!item) return <div className="content-wrap page-content empty-state"><h1>Título no encontrado</h1><Link to="/series" className="primary-button">Volver al catálogo</Link></div>
   const sources = item.sources || []
@@ -133,7 +155,7 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
         {sources.map((source,index)=>{
           const technical = source.technical || {}
           return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : item.type === 'pelicula' ? (source.seasons?.length ? 'Descargas' : 'Información') : 'Temporadas')}</h3></div>
-            {(item.type === 'serie' || source.seasons?.length > 0) && <SeasonCards source={source} seriesPoster={item.poster}/>}
+            {(item.type === 'serie' || source.seasons?.length > 0) && <SeasonCards source={source} itemId={item.id} seriesPoster={item.poster}/>}
             {index === 0 && noteContent && <section className="mt-6">{noteContent}</section>}
             {Object.keys(technical).length > 0 && <><h3 className="mt-6 mb-3 text-lg font-bold">Información técnica</h3><dl className="technical-grid">{Object.entries(technical).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
             {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
@@ -228,7 +250,7 @@ function Help({ items, session }) {
 }
 
 export default function App() {
-  const [items, setItems] = useState(initialCatalog)
+  const [catalog, setItems] = useState(initialCatalog)
   const site = useSiteSections()
   const [session, setSession] = useState(null)
   const [authReady, setAuthReady] = useState(!supabase)
@@ -240,6 +262,7 @@ export default function App() {
   const [notice, setNotice] = useState('')
   const pending = useRef(new Set())
   const location = useLocation()
+  const items = useCatalogActivity(catalog, location.pathname)
   const navigate = useNavigate()
   const saved = session ? cloudSaved : localSaved
   const roleReady = !session || adminAccess?.userId === session.user.id
@@ -291,7 +314,12 @@ export default function App() {
     } catch { setNotice('No se pudo guardar el cambio. Intenta nuevamente.') } finally { pending.current.delete(id) }
   }
   async function signOut() { const { error } = await supabase.auth.signOut(); if (error) setNotice('No se pudo cerrar sesión.'); else navigate('/') }
-  function onSaved(item) { setItems(previous => [...previous.filter(entry => entry.id !== item.id),item].sort((a,b)=>a.position-b.position || a.id.localeCompare(b.id))); setNotice('Contenido guardado correctamente.') }
+  async function onSaved(item, created = false) {
+    const activity = created ? await recordActivity(item.id, 'addedAt') : null
+    if (created) item = { ...item, addedAt: activity?.addedAt || Date.now() }
+    setItems(previous => [...previous.filter(entry => entry.id !== item.id),item].sort((a,b)=>a.position-b.position || a.id.localeCompare(b.id)))
+    setNotice(created && !activity ? 'Ficha guardada. No se pudo registrar la fecha de alta. Se usará el orden del catálogo.' : 'Contenido guardado correctamente.')
+  }
   const props = { sections: site.sections, items, saved, toggle, isAdmin, catalogReady }
   const photo = useProfilePhoto(session?.user)
   const gate = { session, authReady, roleReady, isAdmin }

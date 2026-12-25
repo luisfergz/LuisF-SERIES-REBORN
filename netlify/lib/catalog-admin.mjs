@@ -4,6 +4,12 @@ import { createClient } from '@supabase/supabase-js'
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://ssveotgarmzacudmtvio.supabase.co'
 const supabaseKey = process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_FcesX3Sc__EhXk4t5Pgz3A_PucZ2539'
 
+export function publicCatalog() {
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
 export function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 }
