@@ -41,6 +41,18 @@ export function sourceType(type, source) {
   return source.kind === 'pelicula' ? 'pelicula' : type
 }
 
+export function movieHeading(source) {
+  return /^pel[ií]culas$/i.test(source.seasons?.[0]?.label?.trim()) ? 'Películas' : 'Película'
+}
+
+export function technicalSections(type, sources) {
+  return sources.map(source => ({
+    source, rows: technicalRows(source, type), extra: source.technical_text?.trim(),
+  })).filter(({ source, rows, extra }) =>
+    rows.length || extra || (source.kind === 'pelicula' && source.seasons?.length)
+  )
+}
+
 export function technicalRows(source, type, includeEmpty = false) {
   const movie = sourceType(type, source) === 'pelicula'
   const entries = Array.isArray(source.technical)

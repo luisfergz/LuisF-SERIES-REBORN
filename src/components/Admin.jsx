@@ -6,7 +6,7 @@ import { supabase } from '../supabase'
 import { artworkTypes, imageFileFromLink, importArtwork, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
-import { changeTechnical, serializeTechnical, sourceType, technicalRows } from '../technicalInfo'
+import { changeTechnical, serializeTechnical, movieHeading, sourceType, technicalRows, technicalSections } from '../technicalInfo'
 import { seasonEntries } from '../seasonEntries'
 import { catalogSources } from '../catalogSources'
 import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metadataImport'
@@ -218,7 +218,7 @@ function SeasonEditor({ seasons, onChange, uploads, movie, related }) {
 function TechnicalFields({ source, type, change }) {
   const fields = technicalRows(source, type, true)
   return <div className="technical-editor">
-    <h4>{sourceType(type, source) === 'pelicula' ? 'Película' : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}</h4>
+    <h4>{sourceType(type, source) === 'pelicula' ? movieHeading(source) : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}</h4>
     <p className="editor-hint">Completa solo los datos que quieras mostrar en la ficha.</p>
     <div className="technical-inputs">{fields.map(({ label, value, example }) =>
       <label key={label}>{label}
@@ -374,13 +374,13 @@ function ArtworkSummary({ value, label, wide = false }) {
 }
 
 function TechnicalSummary({ type, sources }) {
-  const groups = sources.map(source => ({ source, rows: technicalRows(source, type) }))
-    .filter(({ source, rows }) => rows.length || source.technical_text.trim())
+  const groups = technicalSections(type, sources)
   if (!groups.length) return <span className="editor-muted">Sin datos técnicos. Abre el editor para completar la plantilla.</span>
-  return <div className="technical-summary">{groups.map(({ source, rows }, i) => <div key={i}>
-    <strong>{sourceType(type, source) === 'pelicula' ? 'Película' : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && ` · ${source.seasons[0].label}`}</strong>
+  return <div className="technical-summary">{groups.map(({ source, rows, extra }, i) => <div key={i}>
+    <strong>{sourceType(type, source) === 'pelicula' ? movieHeading(source) : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && source.seasons[0].label !== movieHeading(source) && ` · ${source.seasons[0].label}`}</strong>
     {rows.map(row => <p key={row.label}>{row.label}: {row.value}</p>)}
-    {source.technical_text.trim() && <p>{source.technical_text.trim()}</p>}
+    {extra && <p>{extra}</p>}
+    {!rows.length && !extra && <p>Información técnica pendiente.</p>}
   </div>)}</div>
 }
 

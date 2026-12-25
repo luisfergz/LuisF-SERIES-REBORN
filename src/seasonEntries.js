@@ -30,6 +30,11 @@ function seasonNumber(label) {
   return match ? Number(match[1]) : Infinity
 }
 
+export function isMovieEntry(entry) {
+  const label = normalize(entry.label)
+  return /^peliculas?\b/.test(label) || (/^peliculas?$/.test(normalize(entry.group)) && !/^especial(es)?\b/.test(label))
+}
+
 export function downloadSections(type, sources) {
   const sections = []
   const movies = []
@@ -56,7 +61,7 @@ export function downloadSections(type, sources) {
       // Some imported cards were stored among the seasons, including specials.
       const label = normalize(entry.label)
       const movieGroup = /^peliculas?$/.test(normalize(entry.group))
-      if (/^peliculas?\b/.test(label) || (movieGroup && !/^especial\b/.test(label))) {
+      if (isMovieEntry(entry)) {
         movies.push({ ...entry, group: '', source_url: source.source_url })
         movieCount++
         if (label === 'peliculas') hasMoviePack = true

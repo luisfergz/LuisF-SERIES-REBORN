@@ -1,44 +1,47 @@
 import originalCatalog from './data/catalog.json'
 import recovered from './data/technical-sections.json'
-import { seasonEntries } from './seasonEntries'
+import { isMovieEntry, seasonEntries } from './seasonEntries'
 
-// The Wix import flattened repeated field names into one object. Restore the
-// separate tables only while the record still contains that import's marker.
+// Recover fields lost to duplicate labels only for the original malformed import.
+function restoreSeries(source, original, sections) {
+  const series = { ...sections.serie }
+  for (const [label, value] of Object.entries(source.technical)) {
+    if (value !== original[label]) series[label] = value
+  }
+  for (const label of Object.keys(original)) {
+    if (!Object.hasOwn(source.technical, label)) delete series[label]
+  }
+  return series
+}
+
 export function catalogSources(item) {
   const sources = item?.sources || []
   const sections = recovered[item?.id]
-  if (!sections || item.type !== 'serie') return sources
-  const original = originalCatalog.find(entry => entry.id === item.id)?.sources[0]
-  if (!original?.technical?.Episodios) return sources
+  if (item?.type !== 'serie') return sources
+  const original = sections && originalCatalog.find(entry => entry.id === item.id)?.sources[0]?.technical
 
-  return sources.flatMap(source => {
-    if (source.kind || source.technical?.Episodios !== original.technical.Episodios) return [source]
-    const series = { ...sections.serie }
+  const expanded = sources.flatMap(source => {
+    if (source.kind) return [source]
+    const restore = original?.Episodios && source.technical?.Episodios === original.Episodios
     const movies = []
     const seasons = []
     const specials = []
     for (const entry of seasonEntries(source)) {
-      if (/^pel[ií]culas?\b/i.test(entry.label)) movies.push({ ...entry, group: '' })
-      else if (sections.especiales && /^especial/i.test(entry.label)) specials.push({ ...entry, group: '' })
+      if (isMovieEntry(entry)) movies.push({ ...entry, group: '' })
+      else if (restore && sections.especiales && /^especial/i.test(entry.label)) specials.push({ ...entry, group: '' })
       else seasons.push(entry)
     }
 
-    // Respect fields edited after import, including intentionally cleared ones.
-    for (const [label, value] of Object.entries(source.technical)) {
-      if (value !== original.technical[label]) series[label] = value
-    }
-    for (const label of Object.keys(original.technical)) {
-      if (!Object.hasOwn(source.technical, label)) delete series[label]
-    }
-
-    const result = [{ ...source, seasons, technical: series }]
-    if (sections.pelicula && movies.length) {
+    if (!restore && !movies.length) return [source]
+    const technical = restore ? restoreSeries(source, original, sections) : source.technical
+    const result = [{ ...source, seasons, technical }]
+    if (movies.length) {
       result.push({
         kind: 'pelicula', label: '', source_url: source.source_url,
-        seasons: movies, technical: sections.pelicula, technical_text: '',
+        seasons: movies, technical: restore && sections.pelicula ? sections.pelicula : {}, technical_text: '',
       })
     }
-    if (sections.especiales && specials.length) {
+    if (specials.length) {
       result.push({
         label: 'Especiales', source_url: source.source_url,
         seasons: specials, technical: sections.especiales, technical_text: '',
@@ -46,4 +49,5 @@ export function catalogSources(item) {
     }
     return result
   })
+  return expanded.every((source, index) => source === sources[index]) ? sources : expanded
 }

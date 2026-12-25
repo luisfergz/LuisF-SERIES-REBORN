@@ -15,7 +15,7 @@ import SectionEditor from './components/SectionEditor'
 import SeasonCards from './components/SeasonCards'
 import { downloadSections } from './seasonEntries'
 import { catalogSources } from './catalogSources'
-import { sourceType, technicalRows } from './technicalInfo'
+import { movieHeading, sourceType, technicalSections } from './technicalInfo'
 import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
 import { artworkUrl } from './artwork'
@@ -125,24 +125,22 @@ function CatalogPage({ items, saved, toggle, mode, isAdmin, sections }) {
   </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{ranked ? 'Todavía no hay actividad que coincida con los filtros.' : mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{!ranked && mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
 
-function TechnicalInfo({ type, sources, seasonTitle }) {
-  const groups = sources.map(source => ({
-    source, rows: technicalRows(source, type), extra: source.technical_text?.trim(),
-  })).filter(group => group.rows.length || group.extra)
+function TechnicalInfo({ type, groups, seasonTitle }) {
   if (!groups.length) return null
-  const multipleMovies = sources.filter(source => source.kind === 'pelicula').length > 1
+  const multipleMovies = groups.filter(({ source }) => source.kind === 'pelicula').length > 1
   return <section className="detail-panel technical-info">
     <h3 className="mb-3 text-lg font-bold">Información técnica</h3>
     {groups.map(({ source, rows, extra }, index) => {
       const movie = sourceType(type, source) === 'pelicula'
       const title = movie ? multipleMovies && source.seasons[0]?.label : source.label
-      const heading = movie ? 'Película' : title === 'Especiales' ? title : seasonTitle
+      const heading = movie ? movieHeading(source) : title === 'Especiales' ? title : seasonTitle
       const suffix = title && title !== 'Ficha original' && title !== heading ? ` · ${title}` : ''
       return <div key={index}>
         {type === 'serie' && (groups.length > 1 || source.kind === 'pelicula') && <h4 className="mb-2 font-semibold text-slate-200">{heading}{suffix}</h4>}
         {rows.length > 0 && <dl className="technical-grid">{rows.map(({ label, value }) => <div key={label}>
           <dt>{label}</dt><dd>{value.trim()}</dd>
         </div>)}</dl>}
+        {!rows.length && !extra && <p className="text-sm text-slate-400">Información técnica pendiente.</p>}
         {extra && <p className="mt-5 text-slate-300 whitespace-pre-line">{extra}</p>}
       </div>
     })}
@@ -163,7 +161,8 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   const seriesHeading = movieTitle
     ? cards.length > 1 ? `${seasonTitle} y ${movieTitle.toLowerCase()}` : movieTitle
     : `${seasonTitle} y datos de la serie`
-  const hasContent = cards.length || sources.some(source => source.technical_text?.trim() || technicalRows(source, item.type).length)
+  const technical = technicalSections(item.type, sources)
+  const hasContent = cards.length || technical.length
   const noteContent = item.note?.trim() ? <>
     <h3 className="mb-3 text-lg font-bold">Nota</h3>
     <p className="text-slate-300 whitespace-pre-line">{item.note}</p>
@@ -188,7 +187,7 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
           <SeasonCards source={section} itemId={item.id} seriesPoster={item.poster}/>
         </section>)}
         {noteContent && <section className="detail-panel">{noteContent}</section>}
-        <TechnicalInfo type={item.type} sources={sources} seasonTitle={seasonTitle}/>
+        <TechnicalInfo type={item.type} groups={technical} seasonTitle={seasonTitle}/>
         <ArtworkCredits item={item}/>
       </div><div><AdSlot zone="detail"/><div className="detail-panel mt-4"><h3 className="font-bold mb-2">Reproductor recomendado</h3><p className="text-sm text-slate-400">Reproduce tus series con VLC.</p><a href="https://www.videolan.org/vlc/" target="_blank" rel="noreferrer" className="see-all mt-4">Visitar VLC <ExternalLink size={16}/></a></div></div></div>
     </div></div>
