@@ -1,11 +1,17 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useMatch } from 'react-router-dom'
 import { Globe, ShieldAlert } from 'lucide-react'
 import { frameOrigin, publisherOrigin } from '../adsterra'
 
 export const AdsEnabled = createContext(true)
 
 const memes = [
+  { seriesId: 'rgsw', image: 'rigby.jpg', alt: 'Rigby le suplica a Mordecai con las manos juntas', caption: '¡Mordecai, hazme el paro!' },
+  { seriesId: 'ctcd1', image: 'coraje.jpg', alt: 'Coraje con lágrimas en los ojos', caption: '¡Por Muriel, por favor!' },
+  { seriesId: 'ivz', image: 'gir.jpg', alt: 'GIR con su disfraz de perro y mirada triste', caption: '¿Y si te doy un taquito?', portrait: true },
+  { seriesId: 'drb4ll', image: 'goku.jpg', alt: 'Goku levanta los brazos para la Genkidama', caption: '¡Préstame tu energía!' },
+  { seriesId: 'lmaf', image: 'flapjack.jpg', alt: 'Flapjack con las manos juntas y ojos de súplica', caption: '¿Y si te doy un dulce?' },
+  { seriesId: 'cwr1', image: 'chowder.jpg', alt: 'Chowder con los ojos llenos de lágrimas', caption: '¡Por favooooor!' },
   { image: 'por-favor-amigo.png', alt: 'Un hombre suplicando: «Por favor, amigo…»' },
   { image: 'kevin-hart.jpg', alt: 'Kevin Hart con las manos juntas', caption: '¿Y si te digo porfa?', portrait: true },
   { image: 'llorando.jpg', alt: 'Un hombre al borde del llanto', caption: 'Ni mi ex me bloqueó tanto' },
@@ -16,7 +22,11 @@ const memes = [
 ]
 
 function SupportMeme() {
-  const [meme, setMeme] = useState(() => memes[Math.floor(Math.random() * memes.length)])
+  const series = useMatch('/series/:id')
+  const [meme, setMeme] = useState(() => {
+    const match = series && memes.find(item => item.seriesId === series.params.id)
+    return match || memes[Math.floor(Math.random() * memes.length)]
+  })
   if (!meme) return <span className="support-icon"><ShieldAlert size={28}/></span>
 
   return <figure className={meme.portrait ? 'support-meme support-meme--portrait' : 'support-meme'}>
@@ -104,7 +114,7 @@ export default function SupportNotice({ children }) {
     <div inert={allowed ? undefined : ''}>{children}</div>
     {blocked && <dialog ref={modal} className="support-notice" aria-labelledby="support-heading" aria-describedby="support-description"
       onCancel={event => event.preventDefault()}>
-      <SupportMeme/>
+      <SupportMeme key={pathname}/>
       <h1 id="support-heading">Desactiva tu bloqueador de anuncios</h1>
       <p id="support-description">Los anuncios nos ayudan a mantener activa la página.</p>
       <div className="support-site"><Globe size={16}/> {window.location.hostname}</div>
