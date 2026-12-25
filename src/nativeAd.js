@@ -11,6 +11,7 @@ if (hasFrameOrigin && location.origin === frameOrigin && window.parent !== windo
   script.async = true
   script.fetchPriority = 'high'
   script.dataset.cfasync = 'false'
+  script.onerror = () => parent.postMessage({ type: 'ad-script-error' }, publisherOrigin)
   script.src = nativeScript
   container.before(script)
 }

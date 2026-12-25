@@ -26,7 +26,7 @@ function Banner({ zone }) {
   const { key, width, height } = zones[zone]
   const script = !publisherOrigin || window.location.origin === publisherOrigin ? adScript(key, bannerPath) : ''
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} })
-  const html = script && `<!doctype html><html><head>${frameStyle}</head><body><script>window.atOptions=${options};</script><script data-cfasync="false" src="${script}"></script></body></html>`
+  const html = script && `<!doctype html><html><head>${frameStyle}</head><body><script>window.atOptions=${options};</script><script data-cfasync="false" src="${script}" onerror="parent.postMessage({type:'ad-script-error'}, '*')"></script></body></html>`
   const frameUrl = html ? `data:text/html;charset=utf-8,${encodeURIComponent(html)}` : undefined
   return <AdFrame zone={zone} width={width} height={height} frameUrl={frameUrl}/>
 }
