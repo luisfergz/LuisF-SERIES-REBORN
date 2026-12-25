@@ -140,7 +140,6 @@ function TechnicalInfo({ type, groups, seasonTitle }) {
         {rows.length > 0 && <dl className="technical-grid">{rows.map(({ label, value }) => <div key={label}>
           <dt>{label}</dt><dd>{value.trim()}</dd>
         </div>)}</dl>}
-        {!rows.length && !extra && <p className="text-sm text-slate-400">Información técnica pendiente.</p>}
         {extra && <p className="mt-5 text-slate-300 whitespace-pre-line">{extra}</p>}
       </div>
     })}

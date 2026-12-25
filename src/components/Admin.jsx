@@ -380,7 +380,6 @@ function TechnicalSummary({ type, sources }) {
     <strong>{sourceType(type, source) === 'pelicula' ? movieHeading(source) : source.label === 'Especiales' ? 'Especiales' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && source.seasons[0].label !== movieHeading(source) && ` · ${source.seasons[0].label}`}</strong>
     {rows.map(row => <p key={row.label}>{row.label}: {row.value}</p>)}
     {extra && <p>{extra}</p>}
-    {!rows.length && !extra && <p>Información técnica pendiente.</p>}
   </div>)}</div>
 }
 

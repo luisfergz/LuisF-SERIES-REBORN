@@ -48,9 +48,7 @@ export function movieHeading(source) {
 export function technicalSections(type, sources) {
   return sources.map(source => ({
     source, rows: technicalRows(source, type), extra: source.technical_text?.trim(),
-  })).filter(({ source, rows, extra }) =>
-    rows.length || extra || (source.kind === 'pelicula' && source.seasons?.length)
-  )
+  })).filter(({ rows, extra }) => rows.length || extra)
 }
 
 export function technicalRows(source, type, includeEmpty = false) {
