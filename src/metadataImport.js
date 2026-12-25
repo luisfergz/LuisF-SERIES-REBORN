@@ -1,3 +1,5 @@
+import { technicalKey } from './technicalInfo.js'
+
 const basicFields = [
   ['title', 'Título'],
   ['type', 'Tipo'],
@@ -6,19 +8,21 @@ const basicFields = [
   ['summary', 'Resumen corto'],
 ]
 
-const normalize = value => value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+function mainSources(draft) {
+  return draft.sources.filter(source => source.kind !== 'pelicula')
+}
 
 function missingTechnical(draft, metadata) {
-  const existing = draft.sources.flatMap(source => source.technical).filter(row => row.value.trim())
+  const existing = mainSources(draft).flatMap(source => source.technical).filter(row => row.value.trim())
   return Object.entries(metadata.technical || {})
-    .filter(([label, value]) => value && !existing.some(row => normalize(row.label) === normalize(label)))
+    .filter(([label, value]) => value && !existing.some(row => technicalKey(row.label) === technicalKey(label)))
     .map(([label, value]) => ({ label, value }))
 }
 
 function canAddSeasons(draft, metadata) {
   return metadata.type === 'serie' && Number.isSafeInteger(metadata.seasonCount) &&
     metadata.seasonCount > 0 && metadata.seasonCount <= 100 &&
-    !draft.sources.some(source => source.seasons.length)
+    !mainSources(draft).some(source => source.seasons.length)
 }
 
 function displayField(key, value) {
@@ -54,7 +58,7 @@ export function selectedArtwork(metadata, selected, type, imageSelections) {
 export function artworkOptions(draft, metadata, imageSelections) {
   return artworkCandidates(metadata, imageSelections).map(choice => {
     const current = choice.kind === 'season' ?
-      draft.sources.flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster)) : [draft[choice.kind]]
+      mainSources(draft).flatMap(source => source.seasons.filter(season => seasonNumber(season.label) === choice.number).map(season => season.poster)) : [draft[choice.kind]]
     const hasImage = current.some(url => url && url !== '/canal.jpg')
     return { ...choice, selected: !hasImage, unchanged: false, current: current.find(url => url && url !== '/canal.jpg') || '' }
   })
@@ -91,16 +95,16 @@ export function buildMetadataPatch(draft, metadata, selected) {
   const addSeasons = selected.includes('seasons') && (patch.type || draft.type) === 'serie' &&
     canAddSeasons(draft, metadata)
   if (technical.length || addSeasons) {
-    const first = draft.sources[0] || { label: '', source_url: '', seasons: [], technical: [], technical_text: '' }
+    const first = mainSources(draft)[0] || { label: '', source_url: '', seasons: [], technical: [], technical_text: '' }
     const rows = first.technical.map(row => {
-      const replacement = technical.find(entry => normalize(entry.label) === normalize(row.label))
+      const replacement = technical.find(entry => technicalKey(entry.label) === technicalKey(row.label))
       return replacement ? { ...row, value: replacement.value } : row
     })
-    const additional = technical.filter(row => !rows.some(entry => normalize(entry.label) === normalize(row.label)))
+    const additional = technical.filter(row => !rows.some(entry => technicalKey(entry.label) === technicalKey(row.label)))
     const seasons = addSeasons ? Array.from({ length: metadata.seasonCount }, (_, index) => ({
       label: `Temporada ${index + 1}`, url: '', poster: '', group: '', anchor: '',
     })) : first.seasons
-    patch.sources = [{ ...first, technical: [...rows, ...additional], seasons }, ...draft.sources.slice(1)]
+    patch.sources = [{ ...first, technical: [...rows, ...additional], seasons }, ...draft.sources.filter(source => source !== first)]
   }
   return patch
 }
@@ -117,7 +121,7 @@ export function buildArtworkPatch(draft, uploaded) {
   }
   if (!seasonImages.size) return patch
   const matched = new Set()
-  const sources = draft.sources.map(source => ({
+  const sources = draft.sources.map(source => source.kind === 'pelicula' ? source : ({
     ...source,
     seasons: source.seasons.map(season => {
       const number = seasonNumber(season.label)
@@ -128,8 +132,9 @@ export function buildArtworkPatch(draft, uploaded) {
   }))
   const missing = [...seasonImages.entries()].filter(([number]) => !matched.has(number))
   if (missing.length) {
-    if (!sources.length) sources.push({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
-    sources[0].seasons = [...sources[0].seasons, ...missing.map(([number, poster]) => ({
+    if (!sources.some(source => source.kind !== 'pelicula')) sources.unshift({ label: '', source_url: '', seasons: [], technical: [], technical_text: '' })
+    const primary = sources.find(source => source.kind !== 'pelicula')
+    primary.seasons = [...primary.seasons, ...missing.map(([number, poster]) => ({
       label: `Temporada ${number}`, url: '', poster, group: '', anchor: '',
     }))]
   }

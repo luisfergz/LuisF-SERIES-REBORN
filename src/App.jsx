@@ -13,6 +13,7 @@ import { recordActivity, useCatalogActivity } from './catalogActivity'
 import { useSiteSections } from './useSiteSections'
 import SectionEditor from './components/SectionEditor'
 import SeasonCards from './components/SeasonCards'
+import { sourceType, technicalRows } from './technicalInfo'
 import ArtworkCredits from './components/ArtworkCredits'
 import MarkdownContent from './components/MarkdownContent'
 import { artworkUrl } from './artwork'
@@ -122,6 +123,29 @@ function CatalogPage({ items, saved, toggle, mode, isAdmin, sections }) {
   </div> : <div className="empty-state"><Clapperboard size={42} /><h2>{mode === 'list' ? 'Tu lista está vacía' : 'No hay títulos disponibles'}</h2><p>{ranked ? 'Todavía no hay actividad que coincida con los filtros.' : mode === 'movies' ? 'Visita la sección de películas del sitio original.' : 'Prueba con otra búsqueda o explora el catálogo de series.'}</p>{!ranked && mode === 'movies' ? <a href={`${legacy}/películas`} target="_blank" rel="noreferrer" className="primary-button">Mis películas <ExternalLink size={16} /></a> : <Link to="/series" className="primary-button">Explorar series</Link>}</div>}</div>
 }
 
+function TechnicalInfo({ type, sources }) {
+  const groups = sources.map(source => ({
+    source, rows: technicalRows(source, type), extra: source.technical_text?.trim(),
+  })).filter(group => group.rows.length || group.extra)
+  if (!groups.length) return null
+  const multipleMovies = sources.filter(source => source.kind === 'pelicula').length > 1
+  return <section className="technical-info">
+    <h3>Información técnica</h3>
+    {groups.map(({ source, rows, extra }, index) => {
+      const movie = sourceType(type, source) === 'pelicula'
+      const title = source.kind === 'pelicula' ? multipleMovies && source.seasons[0]?.label
+        : source.label !== 'Ficha original' && source.label
+      return <div key={index}>
+        <h4>{movie ? 'Película' : 'Temporadas'}{title && ` · ${title}`}</h4>
+        {rows.length > 0 && <dl>{rows.map(({ label, value }) => <div key={label}>
+          <dt>{label}: </dt><dd>{value.trim()}</dd>
+        </div>)}</dl>}
+        {extra && <p>{extra}</p>}
+      </div>
+    })}
+  </section>
+}
+
 function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   const { id } = useParams()
   const item = items.find(entry => entry.id === id)
@@ -132,6 +156,8 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
   if (!item && !catalogReady) return <div className="empty-state">Cargando contenido...</div>
   if (!item) return <div className="content-wrap page-content empty-state"><h1>Título no encontrado</h1><Link to="/series" className="primary-button">Volver al catálogo</Link></div>
   const sources = item.sources || []
+  const cards = sources.filter(source => source.seasons?.length || (sourceType(item.type, source) === 'serie' && source.source_url))
+  const hasContent = cards.length || sources.some(source => source.technical_text?.trim() || technicalRows(source, item.type).length)
   const noteContent = item.note?.trim() ? <>
     <h3 className="mb-3 text-lg font-bold">Nota</h3>
     <p className="text-slate-300 whitespace-pre-line">{item.note}</p>
@@ -150,17 +176,17 @@ function Detail({ items, saved, toggle, isAdmin, catalogReady }) {
           {isAdmin && <Link className="secondary-button" to={`/admin/editar/${item.id}`}><Pencil size={17}/> Editar ficha</Link>}
         </div></div></div>
       <div className="detail-main"><div><h2>{item.type === 'pelicula' ? 'Datos de la película' : 'Temporadas y datos de la serie'}</h2>
-        {!sources.length && <p className="detail-panel text-slate-400">{item.type === 'pelicula' ? 'Aún no se han añadido datos.' : 'Aún no se han añadido temporadas.'}</p>}
-        {!sources.length && noteContent && <section className="detail-panel">{noteContent}</section>}
-        {sources.map((source,index)=>{
-          const technical = source.technical || {}
-          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{source.label && source.label !== 'Ficha original' ? source.label : (sources.length>1 ? `Versión ${index+1}` : item.type === 'pelicula' ? (source.seasons?.length ? 'Descargas' : 'Información') : 'Temporadas')}</h3></div>
-            {(item.type === 'serie' || source.seasons?.length > 0) && <SeasonCards source={source} itemId={item.id} seriesPoster={item.poster}/>}
-            {index === 0 && noteContent && <section className="mt-6">{noteContent}</section>}
-            {Object.keys(technical).length > 0 && <><h3 className="mt-6 mb-3 text-lg font-bold">Información técnica</h3><dl className="technical-grid">{Object.entries(technical).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></>}
-            {source.technical_text && <p className="mt-5 text-slate-300">{source.technical_text}</p>}
+        {!hasContent && <p className="detail-panel text-slate-400">{item.type === 'pelicula' ? 'Aún no se han añadido datos.' : 'Aún no se han añadido temporadas.'}</p>}
+        {cards.map((source,index)=>{
+          const movie = sourceType(item.type, source) === 'pelicula'
+          const version = source.label && source.label !== 'Ficha original' ? source.label : ''
+          const heading = source.kind === 'pelicula' ? 'Película' : version || (movie ? 'Descargas' : 'Temporadas')
+          return <section key={index} className="detail-panel season-panel"><div className="section-heading"><h3>{heading}</h3></div>
+            <SeasonCards source={source} itemId={item.id} seriesPoster={item.poster}/>
           </section>
         })}
+        {noteContent && <section className="detail-panel">{noteContent}</section>}
+        <TechnicalInfo type={item.type} sources={sources}/>
         <ArtworkCredits item={item}/>
       </div><div><AdSlot zone="detail"/><div className="detail-panel mt-4"><h3 className="font-bold mb-2">Reproductor recomendado</h3><p className="text-sm text-slate-400">Reproduce tus series con VLC.</p><a href="https://www.videolan.org/vlc/" target="_blank" rel="noreferrer" className="see-all mt-4">Visitar VLC <ExternalLink size={16}/></a></div></div></div>
     </div></div>

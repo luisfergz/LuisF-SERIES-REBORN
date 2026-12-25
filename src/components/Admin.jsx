@@ -6,6 +6,7 @@ import { supabase } from '../supabase'
 import { artworkTypes, imageFileFromLink, importArtwork, uploadArtwork } from '../imgbb'
 import { imgbbAlbumUrl } from '../imgbbUrls'
 import { attachedArtwork, detachArtwork, mergeArtwork, readCatalogAlbum, registerCatalogArtwork, removeCatalogArtwork, sortAlbumArtwork } from '../catalogArtwork'
+import { changeTechnical, serializeTechnical, sourceType, technicalRows } from '../technicalInfo'
 import { seasonEntries } from '../seasonEntries'
 import { buildArtworkPatch, buildMetadataPatch, selectedArtwork } from '../metadataImport'
 import MarkdownContent from './MarkdownContent'
@@ -23,6 +24,8 @@ function imageUrl(value) {
   return value.startsWith('/') && !value.startsWith('//') ? value : externalUrl(value)
 }
 
+const draftKey = field => field === 'technical' ? 'sources' : field
+
 function draftFrom(item, position, initialType = 'serie') {
   return {
     title: item?.title || '', type: item?.type || initialType, genre: item?.genre || 'Animación',
@@ -30,9 +33,10 @@ function draftFrom(item, position, initialType = 'serie') {
     poster: item?.poster || '', backdrop: item?.backdrop || '', image_album: item?.image_album || '', featured: item?.featured || false,
     position: item?.position ?? position, note: item?.note || '',
     sources: (item?.sources || []).map(source => ({
+      ...(source.kind === 'pelicula' && { kind: 'pelicula' }),
       label: source.label || '', source_url: source.source_url || '', technical_text: source.technical_text || '',
       seasons: seasonEntries(source),
-      technical: Object.entries(source.technical || {}).map(([label, value]) => ({ label, value: String(value) })),
+      technical: Object.entries(source.technical || {}).map(([label, value]) => ({ label, value: String(value ?? '') })),
     })),
   }
 }
@@ -181,25 +185,88 @@ function AlbumField({ uploads }) {
   </div>
 }
 
-function SeasonEditor({ seasons, onChange, uploads }) {
-  const update = (index,key,value) => onChange(seasons.map((season,i)=>i===index ? {...season,[key]:value} : season))
-  return <div className="space-y-3">{seasons.map((season,index)=><article className="admin-season-edit" key={index}><div className="admin-fields-row"><label>Temporada o episodio<input value={season.label} onChange={e=>update(index,'label',e.target.value)}/></label><label>Grupo o versión (opcional)<input value={season.group} placeholder="Ej. Temporadas 1080p" onChange={e=>update(index,'group',e.target.value)}/></label><button className="icon-button self-end" type="button" aria-label={`Quitar temporada ${index+1}`} onClick={()=>onChange(seasons.filter((_,i)=>i!==index))}><Trash2 size={17}/></button></div><label className="mt-3">Enlace (opcional)<input value={season.url} placeholder="https://..." onChange={e=>update(index,'url',e.target.value)}/></label><div className="mt-3"><ArtworkField label="Carátula de temporada" seasonName={season.label} value={season.poster} onValue={value=>update(index,'poster',value)} uploads={uploads}/></div></article>)}<button className="secondary-button" type="button" onClick={()=>onChange([...seasons,{label:'',url:'',group:'',poster:'',anchor:''}])}><Plus size={16}/> Añadir temporada</button></div>
+const emptyEntry = () => ({ label: '', group: '', poster: '', url: '', anchor: '' })
+
+function SeasonEditor({ seasons, onChange, uploads, movie, related }) {
+  const filmUploads = title => ({ ...uploads, type: 'pelicula', title: title.trim() || uploads.title })
+  const update = (index, key, value) => onChange(seasons.map((season, i) => i === index ? { ...season, [key]: value } : season))
+  return <div className="space-y-3">
+    {seasons.map((season, index) => <article className="admin-season-edit" key={index}>
+      <div className="admin-fields-row">
+        <label>{movie ? 'Título de la película' : 'Temporada o episodio'}
+          <input value={season.label} placeholder={movie ? 'Nombre de la película' : 'Ej. Temporada 1'} onChange={e => update(index, 'label', e.target.value)}/>
+        </label>
+        <label>Grupo o versión (opcional)
+          <input value={season.group} placeholder={movie ? 'Ej. Versión extendida' : 'Ej. Temporadas 1080p'} onChange={e => update(index, 'group', e.target.value)}/>
+        </label>
+        {(!related || seasons.length > 1) && <button className="icon-button self-end" type="button" aria-label={`Quitar ${movie ? 'enlace' : 'temporada'} ${index + 1}`}
+          onClick={() => onChange(seasons.filter((_, i) => i !== index))}><Trash2 size={17}/></button>}
+      </div>
+      <label className="mt-3">{movie ? 'Enlace de descarga (opcional)' : 'Enlace (opcional)'}
+        <input value={season.url} placeholder="https://…" onChange={e => update(index, 'url', e.target.value)}/>
+      </label>
+      <div className="mt-3"><ArtworkField label={movie ? 'Carátula de película' : 'Carátula de temporada'} seasonName={season.label}
+        value={season.poster} onValue={value => update(index, 'poster', value)} kind={movie ? 'poster' : 'season'} uploads={movie ? filmUploads(season.label) : uploads}/></div>
+    </article>)}
+    <button className="secondary-button" type="button" onClick={() => onChange([...seasons, emptyEntry()])}>
+      <Plus size={16}/> {movie ? 'Añadir versión de la película' : 'Añadir temporada'}
+    </button>
+  </div>
 }
 
-function EditableRows({ rows, fields, onChange, addLabel }) {
-  function update(index, key, value) { onChange(rows.map((row, i) => i === index ? { ...row, [key]: value } : row)) }
-  return <div className="space-y-2">{rows.map((row, index) => <div className="admin-fields-row" key={index}>{fields.map(([key, label]) => <label key={key}>{label}<input value={row[key]} onChange={e => update(index, key, e.target.value)} /></label>)}<button className="icon-button self-end" type="button" aria-label={`Quitar fila ${index + 1}`} onClick={() => onChange(rows.filter((_, i) => i !== index))}><Trash2 size={17}/></button></div>)}<button type="button" className="secondary-button" onClick={() => onChange([...rows, Object.fromEntries(fields.map(([key]) => [key, '']))])}><Plus size={16}/>{addLabel}</button></div>
-}
-
-function SourceEditor({ source, index, multiple, change, remove, uploads }) {
-  return <section className="admin-source">
-    {multiple && <div className="section-heading mb-3"><h3>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</h3><button type="button" className="icon-button" aria-label={`Quitar versión ${index + 1}`} onClick={remove}><Trash2 size={17}/></button></div>}
-    <h4 className="mb-2 font-semibold">Temporadas</h4>
-    <SeasonEditor seasons={source.seasons} onChange={value=>change('seasons',value)} uploads={uploads}/>
-    <h4 className="mt-5 mb-2 font-semibold">Información técnica</h4>
-    <EditableRows rows={source.technical} fields={[[ 'label','Dato'],['value','Valor']]} onChange={value => change('technical', value)} addLabel="Añadir dato técnico"/>
+function TechnicalFields({ source, type, change }) {
+  const fields = technicalRows(source, type, true)
+  return <div className="technical-editor">
+    <h4>{sourceType(type, source) === 'pelicula' ? 'Película' : 'Temporadas'}</h4>
+    <p className="editor-hint">Completa solo los datos que quieras mostrar en la ficha.</p>
+    <div className="technical-inputs">{fields.map(({ label, value, example }) =>
+      <label key={label}>{label}
+        <input type="text" placeholder={example ? `Ej. ${example}` : ''} value={value}
+          onChange={event => change('technical', changeTechnical(source.technical, label, event.target.value))}/>
+      </label>
+    )}</div>
     <label className="mt-4">Información adicional<textarea rows={2} value={source.technical_text} onChange={e => change('technical_text', e.target.value)}/></label>
+  </div>
+}
+
+function SourceEditor({ source, type, technicalOnly, index, multiple, change, remove, uploads }) {
+  const movie = sourceType(type, source) === 'pelicula'
+  const related = source.kind === 'pelicula'
+  const name = related ? source.seasons[0]?.label || 'Película de la serie'
+    : source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`
+
+  return <section className="admin-source">
+    {(multiple || related) && <div className="section-heading mb-3">
+      <h3>{name}</h3>
+      {!technicalOnly && <button type="button" className="icon-button" aria-label={`Quitar ${name}`} onClick={remove}><Trash2 size={17}/></button>}
+    </div>}
+    {!technicalOnly && <>
+      <h4 className="mb-2 font-semibold">{movie ? 'Película' : 'Temporadas'}</h4>
+      <SeasonEditor movie={movie} related={related} seasons={source.seasons} onChange={value => change('seasons', value)} uploads={uploads}/>
+      <h4 className="mt-5 mb-2 font-semibold">Información técnica</h4>
+    </>}
+    <TechnicalFields type={type} source={source} change={change}/>
   </section>
+}
+
+function SourceFields({ value, type, onChange, uploads, technicalOnly }) {
+  const needsSeries = type === 'serie' && value.every(source => source.kind === 'pelicula')
+  const list = needsSeries || !value.length ? [emptySource(), ...value] : value
+  function patch(index, key, next) {
+    onChange(list.map((entry, i) => i === index ? { ...entry, [key]: next } : entry))
+  }
+  function addMovie() {
+    onChange([...list, { ...emptySource(), kind: 'pelicula', seasons: [emptyEntry()] }])
+  }
+  return <>
+    {list.map((source, index) => <SourceEditor key={index} source={source} type={type} technicalOnly={technicalOnly}
+      index={index} multiple={list.length > 1} uploads={uploads} change={(key, next) => patch(index, key, next)}
+      remove={() => onChange(list.filter((_, i) => i !== index))}/>)}
+    {!technicalOnly && <div className="flex flex-wrap gap-3">
+      <button type="button" className="secondary-button" onClick={() => onChange([...list, emptySource()])}><Plus size={16}/> Añadir versión</button>
+      {type === 'serie' && <button type="button" className="primary-button" onClick={addMovie}><Film size={16}/> Agregar película</button>}
+    </div>}
+  </>
 }
 
 function checkedUrl(value, name, artwork = false) {
@@ -238,20 +305,24 @@ function serializeField(key, value) {
     case 'backdrop':
       return checkedUrl(value, 'La imagen de fondo', true)
     case 'sources':
+      if (value.some(source => source.kind === 'pelicula' && !source.seasons.some(entry => entry.label.trim()))) {
+        throw new Error('Escribe el título de cada película de la serie.')
+      }
       return value.map(source => ({
+        ...(source.kind === 'pelicula' && { kind: 'pelicula' }),
         label: source.label.trim(),
         source_url: checkedUrl(source.source_url, 'El enlace de la ficha'),
         technical_text: source.technical_text.trim(),
         seasons: source.seasons.filter(season => season.label.trim() || season.url.trim() || season.poster.trim() || season.group.trim()).map(season => {
-          if (!season.label.trim()) throw new Error('Cada temporada necesita un nombre.')
+          if (!season.label.trim()) throw new Error(source.kind === 'pelicula' ? 'Escribe el título de la película.' : 'Cada temporada necesita un nombre.')
           return {
             label: season.label.trim(), group: season.group.trim(), anchor: season.anchor || '',
             url: checkedUrl(season.url, 'El enlace de la temporada'),
             poster: checkedUrl(season.poster, 'La carátula de temporada', true),
           }
         }),
-        technical: Object.fromEntries(source.technical.filter(row => row.label.trim()).map(row => [row.label.trim(), row.value.trim()])),
-      }))
+        technical: serializeTechnical(source.technical),
+      })).filter(source => source.seasons.length || source.technical_text || Object.keys(source.technical).length || source.source_url || source.label)
     default:
       return value.trim()
   }
@@ -272,6 +343,7 @@ const fields = {
   poster: { label: 'Imagen de portada' },
   backdrop: { label: 'Imagen de fondo' },
   sources: { label: 'Temporadas y versiones' },
+  technical: { label: 'Información técnica' },
 }
 
 function EditorPanel({ title, children }) {
@@ -294,12 +366,23 @@ function ArtworkSummary({ value, label, wide = false }) {
   </div>
 }
 
+function TechnicalSummary({ type, sources }) {
+  const groups = sources.map(source => ({ source, rows: technicalRows(source, type) }))
+    .filter(({ source, rows }) => rows.length || source.technical_text.trim())
+  if (!groups.length) return <span className="editor-muted">Sin datos técnicos. Abre el editor para completar la plantilla.</span>
+  return <div className="technical-summary">{groups.map(({ source, rows }, i) => <div key={i}>
+    <strong>{sourceType(type, source) === 'pelicula' ? 'Película' : 'Temporadas'}{source.kind === 'pelicula' && source.seasons[0]?.label && ` · ${source.seasons[0].label}`}</strong>
+    {rows.map(row => <p key={row.label}>{row.label}: {row.value}</p>)}
+    {source.technical_text.trim() && <p>{source.technical_text.trim()}</p>}
+  </div>)}</div>
+}
+
 function SourceSummary({ sources }) {
   if (!sources.length) return <span className="editor-muted">Sin temporadas ni versiones añadidas</span>
   return <div className="editor-source-list">{sources.map((source, index) => <div key={index}>
     <div className="editor-source-summary">
-      {sources.length > 1 && <strong>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</strong>}
-      <span>{source.seasons.length} {source.seasons.length === 1 ? 'temporada' : 'temporadas'}</span>
+      {sources.length > 1 && source.kind !== 'pelicula' && <strong>{source.label && source.label !== 'Ficha original' ? source.label : `Versión ${index + 1}`}</strong>}
+      <span>{source.kind === 'pelicula' ? 'Película de la serie' : `${source.seasons.length} ${source.seasons.length === 1 ? 'temporada' : 'temporadas'}`}</span>
     </div>
     <div className="editor-season-summary">{source.seasons.map((season, i) => <span key={i} title={season.group || undefined}>{season.label}</span>)}</div>
   </div>)}</div>
@@ -320,7 +403,7 @@ function DescriptionEditor({ value, onChange }) {
   </div>
 }
 
-function ModalField({ field, value, onChange, uploads }) {
+function ModalField({ type, field, value, onChange, uploads }) {
   const config = fields[field]
   if (field === 'gallery') return <AlbumField uploads={uploads}/>
   if (field === 'description') return <DescriptionEditor value={value} onChange={onChange}/>
@@ -331,10 +414,9 @@ function ModalField({ field, value, onChange, uploads }) {
     {imgbbAlbumUrl(value) && <a className="editor-upload-button" href={imgbbAlbumUrl(value)} target="_blank" rel="noreferrer"><ExternalLink size={16}/> Abrir álbum original</a>}
   </>
   if (field === 'poster' || field === 'backdrop') return <ArtworkField label={config.label} value={value} kind={field} onValue={onChange} uploads={uploads}/>
-  if (field === 'sources') return <>
-    {value.map((source, index) => <SourceEditor key={index} index={index} multiple={value.length > 1} source={source} uploads={uploads} change={(key, next) => onChange(value.map((entry, i) => i === index ? { ...entry, [key]: next } : entry))} remove={() => onChange(value.filter((_, i) => i !== index))}/>)}
-    <button type="button" className="secondary-button" onClick={() => onChange([...value, emptySource()])}><Plus size={16}/> {value.length ? 'Añadir versión' : 'Añadir temporadas y datos'}</button>
-  </>
+  if (field === 'sources' || field === 'technical') {
+    return <SourceFields value={value} onChange={onChange} type={type} technicalOnly={field === 'technical'} uploads={uploads}/>
+  }
   if (field === 'position') return <label>{config.label}<input type="number" required value={value} onChange={e => onChange(e.target.value)} /></label>
   if (field === 'genre') return <label>Género<input required value={value} list="catalog-editor-genres" onChange={e => onChange(e.target.value)}/><datalist id="catalog-editor-genres">{['Animación', 'Anime', 'Acción real', 'Animación para adultos', 'Drama', 'Comedia'].map(genre => <option key={genre} value={genre}/>)}</datalist></label>
   if (config.multiline) return <label>{config.label}<textarea value={value} rows={4} onChange={e => onChange(e.target.value)}/></label>
@@ -393,7 +475,7 @@ function DeleteArtworkDialog({ usages, onCancel, onConfirm }) {
   </dialog>
 }
 
-function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, unchanged, uploads }) {
+function EditDialog({ type, modal, onChange, onClose, onSave, error, busy, activity, unchanged, uploads }) {
   const ref = useRef(null)
   const titleId = useId()
   const [confirmDiscard, setConfirmDiscard] = useState(false)
@@ -403,7 +485,7 @@ function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, u
     return () => { if (dialog.open) dialog.close() }
   }, [])
   const gallery = modal.field === 'gallery'
-  const wide = ['description', 'sources', 'poster', 'backdrop', 'gallery'].includes(modal.field)
+  const wide = ['description', 'sources', 'technical', 'poster', 'backdrop', 'gallery'].includes(modal.field)
   function requestClose() {
     if (busy) return
     if (unchanged || gallery) onClose()
@@ -414,7 +496,7 @@ function EditDialog({ modal, onChange, onClose, onSave, error, busy, activity, u
     <form onSubmit={gallery ? event => event.preventDefault() : onSave} className="content-edit-form">
       <header className="content-edit-dialog-heading"><h2 id={titleId}>{gallery ? 'Álbum de imágenes' : `Cambiar ${fields[modal.field].label.toLowerCase()}`}</h2><button type="button" aria-label="Cerrar ventana" className="editor-dialog-close" onClick={requestClose} disabled={busy}><X size={20}/></button></header>
       <div className="content-edit-dialog-body">
-        <fieldset disabled={busy}><ModalField field={modal.field} value={modal.value} onChange={onChange} uploads={uploads}/></fieldset>
+        <fieldset disabled={busy}><ModalField type={type} field={modal.field} value={modal.value} onChange={onChange} uploads={uploads}/></fieldset>
         {error && <p role="alert" className="editor-error">{error}</p>}
         {busy && <p role="status" className="editor-progress"><LoaderCircle className="animate-spin" size={17}/>{activity}</p>}
       </div>
@@ -460,7 +542,7 @@ function Editor({ item, position, initialType, onSaved }) {
   const images = sortAlbumArtwork(mergeArtwork(Object.values(records).reverse(), storedArtwork, attachedArtwork(draft)))
   function open(field) {
     setError('')
-    setModal({ field, value: field === 'gallery' ? null : structuredClone(draft[field]) })
+    setModal({ field, value: field === 'gallery' ? null : structuredClone(draft[draftKey(field)]) })
   }
   function close() { setModal(null); setError('') }
   function setModalValue(value) { setModal(previous => ({ ...previous, value })) }
@@ -594,7 +676,8 @@ function Editor({ item, position, initialType, onSaved }) {
   function saveModal(event) {
     event.preventDefault()
     return run('Guardando cambios…', async () => {
-      const { field, value } = modal
+      const field = draftKey(modal.field)
+      const value = modal.value
       const candidate = { ...draft, [field]: value }
       const serialized = serializeField(field, value)
       if (item) {
@@ -721,6 +804,9 @@ function Editor({ item, position, initialType, onSaved }) {
 
     <EditorPanel title="Temporadas y versiones">
       <EditorRow field="sources" stacked onEdit={open}><SourceSummary sources={draft.sources}/></EditorRow>
+      <EditorRow field="technical" stacked onEdit={open}>
+        <TechnicalSummary type={draft.type} sources={draft.sources}/>
+      </EditorRow>
     </EditorPanel>
 
     {!item && <div className="content-editor-create">
@@ -728,7 +814,7 @@ function Editor({ item, position, initialType, onSaved }) {
       <Link className="editor-cancel" to="/admin">Cancelar</Link>
       <button className="editor-save" type="button" onClick={create} disabled={busy}><Save size={16}/> {busy ? activity : 'Crear contenido'}</button>
     </div>}
-    {modal && <EditDialog key={modal.field} modal={modal} onChange={setModalValue} onClose={close} onSave={saveModal} error={error} busy={busy} activity={activity} unchanged={JSON.stringify(modal.value) === JSON.stringify(draft[modal.field])} uploads={uploads}/>}
+    {modal && <EditDialog type={draft.type} key={modal.field} modal={modal} onChange={setModalValue} onClose={close} onSave={saveModal} error={error} busy={busy} activity={activity} unchanged={JSON.stringify(modal.value) === JSON.stringify(draft[draftKey(modal.field)])} uploads={uploads}/>}
     {importOpen && <MetadataImport draft={draft} existing={Boolean(itemId)} busy={busy} activity={activity} error={error}
       onApply={applyMetadata} onClose={() => { setImportOpen(false); setError('') }}/>}
   </div>
