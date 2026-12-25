@@ -99,7 +99,8 @@ export function useProfilePhoto(user) {
         if (active) setPhoto({ key, src: pending })
         return
       }
-      const { data, error } = await photos().download(photoPath(id))
+      // The private file is replaced in place. Each saved crop needs its own cache key.
+      const { data, error } = await photos().download(photoPath(id), { cacheNonce: version })
       if (!active) return
       if (error) throw new Error('No se pudo cargar tu foto. Si acabas de registrarte, inicia sesión en el navegador donde elegiste la foto o vuelve a subirla aquí.')
       url = URL.createObjectURL(data)
